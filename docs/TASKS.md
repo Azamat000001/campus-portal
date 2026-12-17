@@ -17,4 +17,14 @@
 |F05|P0|backend-developer|F03|Сброс пароля студента|../src/**/Recovery*, db, static|Срок и однократность|DONE|Edge 204, 400, вход|
 |F06|P0|qa-engineer|F01–05|Локальная регрессия|../scripts/*|Роли, реестр, восстановление|DONE|Edge и PostgreSQL 18.6|
 |P201|P1|frontend-developer|F06|Мобильный кабинет|../src/main/resources/static/*|Виден при ширине 390, навигация с клавиатуры|DONE|Edge 390×850|
-|P202|P1|ux-ui-designer|P201|Темы и контраст|DESIGN_SYSTEM.md, static|Проверены обе темы и фокус на формах|TODO|Ожидает|
+|P202|P1|ux-ui-designer|P201|Темы и контраст|DESIGN_SYSTEM.md, static|Проверены обе темы и фокус на формах|REVIEW|36 конфигураций Edge, полный аудит AA ожидает|
+|P203|P0|qa-engineer|P202|Проверка тем|../scripts/browser-test.cjs, screenshots|3 роли × 2 темы × 6 ширин|DONE|Edge 36/36|
+|B01|P0|security-engineer|F01|Первый администратор|AdminBootstrap.java, BOOTSTRAP.md|Атомарный одноразовый запуск|TESTING|JUnit, нужен интерактивный прогон|
+|B02|P0|devops-engineer|F02|Прокси и HTTPS|DEPLOYMENT.md, application-prod.properties|Тест TLS и заголовков|BLOCKED|Нужен согласованный staging|
+|B03|P0|database-engineer|F02|Разделение ролей|ProductionDatabaseGuard.java, runtime-grants.sql|Отказ superuser, штатный запуск runtime|TESTING|Отказ проверен, новая роль не создавалась|
+|C01|P1|backend-developer|P202|Сводка преподавателя|DashboardService.java, DashboardController.java, app.js|Только свои курсы|DONE|JUnit и Edge|
+|C02|P0|product-manager|F02|Контракт академической модели|PRODUCT_REQUIREMENTS.md, ACADEMIC_MODEL.md|Выделены зависимости и переход|REVIEW|План сверить с вузом|
+|C03|P1|backend-developer|P203|Экспорт личной недели|CalendarExport*, app.js, ICS.md|Скачивание и запрет чужой роли|DONE|JUnit и Edge|
+|C04|P0|database-engineer|C02|Занятия и посещаемость|V4/V5, Attendance*, app.js|Привязка, права, аудит|TESTING|7/7 привязаны, переносы требуют ретеста|
+|C05|P1|backend-developer|C04|Список и создание периодов|Term*, components.js, TERMS.md|Даты в пределах года, ADMIN|DONE|MockMvc/сервис и Edge|
+|C06|P0|backend-developer|C04,C05|Связать зачисления с проведениями|db, PortalService, ScheduleService, app.js|Два семестра, независимые списки, конфликты|TODO|Ожидает|
