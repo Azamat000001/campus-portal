@@ -21,6 +21,6 @@ public class AttendanceController {
     @GetMapping("/students/{studentId}/summary") public Object summary(@PathVariable long studentId,@AuthenticationPrincipal PortalUserDetails user){ownOrStaff(user,studentId);return attendance.summary(studentId);}
     @GetMapping("/students/{studentId}/history") public Object history(@PathVariable long studentId,@RequestParam(defaultValue="50") int limit,@AuthenticationPrincipal PortalUserDetails user){ownOrStaff(user,studentId);return attendance.history(studentId,limit);}
     private void requireTeacher(PortalUserDetails user){if(!"TEACHER".equals(user.role()))throw new ResponseStatusException(HttpStatus.FORBIDDEN);}
-    private void ownOrStaff(PortalUserDetails user,long id){if("STUDENT".equals(user.role())&&user.personId()!=id)throw new ResponseStatusException(HttpStatus.FORBIDDEN);}
+    private void ownOrStaff(PortalUserDetails user,long id){if(!"ADMIN".equals(user.role())&&(!"STUDENT".equals(user.role())||user.personId()!=id))throw new ResponseStatusException(HttpStatus.FORBIDDEN);}
     public record BatchRequest(long scheduleId,LocalDate date,List<AttendanceService.Entry> entries){}
 }
