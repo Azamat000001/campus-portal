@@ -5,6 +5,7 @@
   <name>Campus Portal</name><description>Student and teacher campus portal</description>
   <properties>
     <java.version>17</java.version>
+    <flyway.version>11.20.3</flyway.version>
     <maven.compiler.release>17</maven.compiler.release>
     <maven.compiler.source>17</maven.compiler.source>
     <maven.compiler.target>17</maven.compiler.target>

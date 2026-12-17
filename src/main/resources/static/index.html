@@ -15,6 +15,16 @@
       <label for="password">Пароль</label><input class="input login-input" id="password" name="password" type="password" autocomplete="current-password" placeholder="Введи пароль" required>
       <div id="login-error" role="alert" class="login-error"></div><button class="primary login-submit">Войти в кабинет</button>
     </form>
+    <p class="subtle">Забыли пароль? После проверки личности администратор выдаст студенту одноразовую ссылку на 15 минут.</p>
+    <form id="recovery-form" hidden>
+      <label for="new-password">Новый пароль</label>
+      <input class="input login-input" id="new-password" type="password" autocomplete="new-password" minlength="12" maxlength="72" required>
+      <label for="confirm-password">Повторите пароль</label>
+      <input class="input login-input" id="confirm-password" type="password" autocomplete="new-password" required>
+      <div id="recovery-error" role="alert" class="login-error"></div>
+      <button class="primary login-submit">Изменить пароль</button>
+      <a href="/">Вернуться ко входу</a>
+    </form>
   </div>
 </section>
 

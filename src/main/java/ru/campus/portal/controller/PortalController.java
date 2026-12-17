@@ -48,6 +48,6 @@ public class PortalController {
     }
     @ExceptionHandler(IllegalArgumentException.class) @ResponseStatus(HttpStatus.BAD_REQUEST)
     public Map<String,String> badRequest(IllegalArgumentException ex) { return Map.of("message", ex.getMessage()); }
-    public record GradeRequest(@Positive long studentId,@Positive long courseId,@DecimalMin("0.0") @DecimalMax("100.0") double score,@NotBlank @Size(max=120) String assessment) {}
+    public record GradeRequest(@Positive long studentId,@Positive long courseId,@NotNull @DecimalMin("0.0") @DecimalMax("100.0") Double score,@NotBlank @Size(max=120) String assessment) {}
     public record CourseRequest(@NotBlank @Size(max=160) String title,@Positive long teacherId,@Positive @Max(60) int credits,@Positive @Max(500) int capacity,@Size(max=2000) String description) {}
 }

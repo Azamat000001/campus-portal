@@ -30,8 +30,10 @@ public class SecurityConfig {
     @Bean AuthenticationManager authenticationManager(AuthenticationConfiguration config) throws Exception { return config.getAuthenticationManager(); }
 
     @Bean SecurityFilterChain securityFilterChain(HttpSecurity http, DaoAuthenticationProvider provider,
-                                                   SecurityContextRepository contexts) throws Exception {
+                                                   SecurityContextRepository contexts, AccountService accounts) throws Exception {
         http.authenticationProvider(provider)
+            .addFilterBefore(new AccountStatusFilter(accounts),
+                    org.springframework.security.web.access.intercept.AuthorizationFilter.class)
             .securityContext(c -> c.securityContextRepository(contexts))
             .csrf(c -> c.csrfTokenRepository(CookieCsrfTokenRepository.withHttpOnlyFalse())
                     .csrfTokenRequestHandler(new CsrfTokenRequestAttributeHandler()))

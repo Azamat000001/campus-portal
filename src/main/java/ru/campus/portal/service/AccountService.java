@@ -13,7 +13,7 @@ public class AccountService implements UserDetailsService {
 
     @Override public PortalUserDetails loadUserByUsername(String username) {
         return db.query("""
-                SELECT a.id, a.username, a.password_hash, a.role, a.enabled,
+                SELECT a.id, a.username, a.password_hash, a.role, a.enabled, a.session_version,
                        COALESCE(s.id, t.id, 0) AS person_id,
                        COALESCE(s.full_name, t.full_name, 'Администратор') AS full_name,
                        COALESCE(s.group_name, '') AS group_name
@@ -25,7 +25,8 @@ public class AccountService implements UserDetailsService {
             if (!rs.next()) throw new UsernameNotFoundException("Аккаунт не найден");
             return new PortalUserDetails(rs.getLong("id"), rs.getString("username"),
                     rs.getString("password_hash"), rs.getString("role"), rs.getLong("person_id"),
-                    rs.getString("full_name"), rs.getString("group_name"), rs.getBoolean("enabled"));
+                    rs.getString("full_name"), rs.getString("group_name"), rs.getBoolean("enabled"),
+                    rs.getLong("session_version"));
         }, username);
     }
 }

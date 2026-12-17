@@ -6,7 +6,6 @@ import jakarta.servlet.http.HttpSession;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.authentication.AuthenticationManager;
-import org.springframework.security.authentication.BadCredentialsException;
 import org.springframework.security.core.AuthenticationException;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
 import org.springframework.security.core.Authentication;
@@ -21,6 +20,7 @@ import ru.campus.portal.model.PortalUserDetails;
 @RestController
 @RequestMapping("/api/auth")
 public class AuthController {
+    private final LoginLimiter limiter = new LoginLimiter();
     private final AuthenticationManager authenticationManager;
     private final SecurityContextRepository contexts;
     public AuthController(AuthenticationManager authenticationManager, SecurityContextRepository contexts) {
@@ -33,6 +33,12 @@ public class AuthController {
     @PostMapping("/login")
     public ResponseEntity<?> login(@RequestBody LoginRequest request, HttpServletRequest httpRequest, HttpServletResponse response) {
         if (request.username() == null || request.password() == null) return ResponseEntity.badRequest().body(new Message("Введите логин и пароль"));
+        if (request.username().length() > 80 || request.username().isBlank() || request.password().isEmpty())
+            return ResponseEntity.badRequest().body(new Message("Введите логин и пароль"));
+        if (!limiter.allow(httpRequest.getRemoteAddr(), request.username())) {
+            return ResponseEntity.status(HttpStatus.TOO_MANY_REQUESTS).header("Retry-After", "60")
+                    .body(new Message("Слишком много попыток. Повторите через минуту."));
+        }
         try {
             Authentication authentication = authenticationManager.authenticate(
                     UsernamePasswordAuthenticationToken.unauthenticated(request.username().trim(), request.password()));

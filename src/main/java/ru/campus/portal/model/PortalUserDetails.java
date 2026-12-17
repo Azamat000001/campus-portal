@@ -7,7 +7,11 @@ import org.springframework.security.core.authority.SimpleGrantedAuthority;
 import org.springframework.security.core.userdetails.UserDetails;
 
 public record PortalUserDetails(long id, String username, String password, String role, long personId,
-                                String fullName, String groupName, boolean enabled) implements UserDetails {
+                                String fullName, String groupName, boolean enabled, long sessionVersion) implements UserDetails {
+    public PortalUserDetails(long id, String username, String password, String role, long personId,
+                             String fullName, String groupName, boolean enabled) {
+        this(id, username, password, role, personId, fullName, groupName, enabled, 0);
+    }
     @Override public String getUsername() { return username; }
     @Override public String getPassword() { return password; }
     @Override public Collection<? extends GrantedAuthority> getAuthorities() {

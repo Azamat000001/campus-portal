@@ -48,3 +48,6 @@
 ## Уведомления и помощь
 
 GET /notifications и /notifications/unread-count возвращают список и число непрочитанных. PATCH /notifications/{id}/read и /notifications/read-all отмечают прочтение. Журнал доступен отдельным запросом GET /notifications/audit. Для локального FAQ предусмотрен POST /support/chat.
+
+## Восстановление студента
+POST /api/admin/students/{id}/recovery требует ADMIN и CSRF. Возвращает token с Cache-Control no-store. После проверки личности передать ссылку /#reset=<token> лично, не писать в журнал. Новая ссылка заменяет старую. POST /api/auth/recovery принимает JSON с token и password (от 12 символов до 72 байт UTF-8), требует CSRF. Успех 204, ошибка 400. Срок 15 минут. Хранится только SHA-256 токена. При ограничении входа POST /api/auth/login возвращает 429.
