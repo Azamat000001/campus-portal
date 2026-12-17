@@ -28,7 +28,7 @@ class GradeValidationTest {
 
     @BeforeEach void setup() {
         SecurityContextHolder.getContext().setAuthentication(new TestingAuthenticationToken(teacher, null, "ROLE_TEACHER"));
-        mvc = MockMvcBuilders.standaloneSetup(new AssignmentController(assignments), new PortalController(portal, grades, null))
+        mvc = MockMvcBuilders.standaloneSetup(new AssignmentController(assignments, new org.springframework.mock.env.MockEnvironment()), new PortalController(portal, grades, null))
                 .setCustomArgumentResolvers(new AuthenticationPrincipalArgumentResolver())
                 .setControllerAdvice(new ApiExceptionHandler()).build();
     }

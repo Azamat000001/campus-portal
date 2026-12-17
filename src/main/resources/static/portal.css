@@ -25,3 +25,8 @@ progress::-webkit-progress-value {background:var(--primary)}
 .term-form [role=alert] {color:var(--danger)}
 .panel + .panel {margin-top:16px}
 .layout > .panel + .panel {margin-top:0}
+#accountMenu {position:relative}
+#accountMenu summary {cursor:pointer;list-style:none}
+#accountMenu .card {position:absolute;z-index:10;right:0;top:calc(100% + 8px);width:230px;display:grid;gap:10px;overflow-wrap:anywhere}
+#accountMenu small {color:var(--muted)}
+.placeholder::after {content:"";display:block;margin:14px 0;width:65%;height:12px;border-radius:6px;background:var(--line);box-shadow:0 22px var(--line)}

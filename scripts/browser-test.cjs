@@ -122,6 +122,11 @@ async function main() {
     const t=await login('teacher.elena','Teach123!','TEACHER');
     const admin=await login('admin','Admin123!','ADMIN');
     for(const [p,role] of [[s,'STUDENT'],[t,'TEACHER'],[admin,'ADMIN']]) await dashboardMatrix(p,role);
+    await admin.click('#topAvatar');
+    await admin.waitForSelector('#accountExit');
+    await admin.keyboard.press('Escape');
+    assert.equal(await admin.locator('#accountMenu').getAttribute('open'),null);
+    assert.equal((await (await api(s,'assignments/capabilities')).json()).files,true);
     await s.setViewportSize({width:390,height:844});
     await admin.setViewportSize({width:390,height:844});
     await api(s,'admin/terms',403);

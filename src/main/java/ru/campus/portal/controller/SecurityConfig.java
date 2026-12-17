@@ -30,7 +30,13 @@ public class SecurityConfig {
     @Bean AuthenticationManager authenticationManager(AuthenticationConfiguration config) throws Exception { return config.getAuthenticationManager(); }
 
     @Bean SecurityFilterChain securityFilterChain(HttpSecurity http, DaoAuthenticationProvider provider,
-                                                   SecurityContextRepository contexts, AccountService accounts) throws Exception {
+                                                   SecurityContextRepository contexts, AccountService accounts, org.springframework.core.env.Environment environment) throws Exception {
+        boolean demo = environment.matchesProfiles("demo & !prod & !production & !staging");
+        if (!demo) {
+            http.authorizeHttpRequests(a -> a
+                .requestMatchers(HttpMethod.POST, "/api/assignments", "/api/assignments/*/submit").denyAll()
+                .requestMatchers(HttpMethod.GET, "/api/assignments/*/material", "/api/assignments/submissions/*/file").denyAll());
+        }
         http.headers(h -> h.contentSecurityPolicy(p -> p.policyDirectives(
                 "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; object-src 'none'; base-uri 'none'; frame-ancestors 'none'; form-action 'self'")))
             .authenticationProvider(provider)

@@ -15,7 +15,15 @@ import ru.campus.portal.service.AssignmentService;
 @RestController @RequestMapping("/api/assignments")
 public class AssignmentController {
     private final AssignmentService assignments;
-    public AssignmentController(AssignmentService assignments){this.assignments=assignments;}
+    private final boolean filesEnabled;
+    public AssignmentController(AssignmentService assignments, org.springframework.core.env.Environment environment) {
+        this.assignments = assignments;
+        this.filesEnabled = environment.matchesProfiles("demo & !prod & !production & !staging");
+    }
+    @GetMapping("/capabilities")
+    public java.util.Map<String,Boolean> capabilities(){
+        return java.util.Map.of("files", filesEnabled);
+    }
     @GetMapping public Object list(@AuthenticationPrincipal PortalUserDetails user){return assignments.list(user);}
     @PostMapping(consumes=MediaType.MULTIPART_FORM_DATA_VALUE) @ResponseStatus(HttpStatus.CREATED)
     public Object create(@RequestParam @Positive long courseId,@RequestParam @NotBlank @Size(max=180) String title,@RequestParam(required=false) @Size(max=10000) String description,@RequestParam OffsetDateTime dueAt,@RequestPart(required=false) MultipartFile material,@AuthenticationPrincipal PortalUserDetails user){return java.util.Map.of("id",assignments.create(courseId,title,description,dueAt,material,user));}
