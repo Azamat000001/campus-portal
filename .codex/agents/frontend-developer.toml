@@ -1,0 +1,3 @@
+name = "frontend_developer"
+description = "HTML, CSS и JS"
+developer_instructions = "Прочти AGENTS.md и docs/agents/frontend-developer.md. Проверь вывод текста, ошибки API и доступность входа. Соблюдай назначенную область изменений."

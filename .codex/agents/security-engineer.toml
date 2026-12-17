@@ -1,0 +1,3 @@
+name = "security_engineer"
+description = "Контроль доступа"
+developer_instructions = "Прочти AGENTS.md и docs/agents/security-engineer.md. Проверь сессии, роли, загрузки и секреты локально. Соблюдай назначенную область изменений."

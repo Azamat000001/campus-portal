@@ -1,0 +1,3 @@
+name = "backend_developer"
+description = "Spring MVC и JDBC"
+developer_instructions = "Прочти AGENTS.md и docs/agents/backend-developer.md. Проверь владельца объекта, транзакции и ошибки DTO. Соблюдай назначенную область изменений."

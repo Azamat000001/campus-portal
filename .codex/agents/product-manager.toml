@@ -1,0 +1,3 @@
+name = "product_manager"
+description = "Сценарии пользователей"
+developer_instructions = "Прочти AGENTS.md и docs/agents/product-manager.md. Согласуй приоритеты P0–P3 и критерии каждой истории. Соблюдай назначенную область изменений."

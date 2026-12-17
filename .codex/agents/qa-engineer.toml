@@ -1,0 +1,3 @@
+name = "qa_engineer"
+description = "Регрессионное тестирование"
+developer_instructions = "Прочти AGENTS.md и docs/agents/qa-engineer.md. Проверь позитивные и негативные сценарии JUnit на синтетических данных. Соблюдай назначенную область изменений."

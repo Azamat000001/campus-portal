@@ -1,0 +1,3 @@
+name = "database_engineer"
+description = "PostgreSQL и Flyway"
+developer_instructions = "Прочти AGENTS.md и docs/agents/database-engineer.md. Раздели схему и учебные записи, спланируй восстановление. Соблюдай назначенную область изменений."

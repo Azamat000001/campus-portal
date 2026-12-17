@@ -1,0 +1,29 @@
+package ru.campus.portal.controller;
+
+import jakarta.validation.constraints.*;
+import java.nio.charset.StandardCharsets;
+import java.time.OffsetDateTime;
+import org.springframework.core.io.FileSystemResource;
+import org.springframework.http.*;
+import org.springframework.security.core.annotation.AuthenticationPrincipal;
+import org.springframework.web.bind.annotation.*;
+import org.springframework.web.multipart.MultipartFile;
+import ru.campus.portal.model.PortalUserDetails;
+import ru.campus.portal.service.AssignmentService;
+
+@RestController @RequestMapping("/api/assignments")
+public class AssignmentController {
+    private final AssignmentService assignments;
+    public AssignmentController(AssignmentService assignments){this.assignments=assignments;}
+    @GetMapping public Object list(@AuthenticationPrincipal PortalUserDetails user){return assignments.list(user);}
+    @PostMapping(consumes=MediaType.MULTIPART_FORM_DATA_VALUE) @ResponseStatus(HttpStatus.CREATED)
+    public Object create(@RequestParam @Positive long courseId,@RequestParam @NotBlank @Size(max=180) String title,@RequestParam(required=false) @Size(max=10000) String description,@RequestParam OffsetDateTime dueAt,@RequestPart(required=false) MultipartFile material,@AuthenticationPrincipal PortalUserDetails user){return java.util.Map.of("id",assignments.create(courseId,title,description,dueAt,material,user));}
+    @PostMapping(value="/{id}/submit",consumes=MediaType.MULTIPART_FORM_DATA_VALUE) @ResponseStatus(HttpStatus.CREATED)
+    public Object submit(@PathVariable long id,@RequestPart MultipartFile file,@RequestParam(required=false) @Size(max=1000) String comment,@AuthenticationPrincipal PortalUserDetails user){return java.util.Map.of("id",assignments.submit(id,file,comment,user));}
+    @GetMapping("/{id}/submissions") public Object submissions(@PathVariable long id,@AuthenticationPrincipal PortalUserDetails user){return assignments.submissions(id,user);}
+    @PutMapping("/submissions/{id}/grade") public Object grade(@PathVariable long id,@RequestBody GradeRequest req,@AuthenticationPrincipal PortalUserDetails user){assignments.gradeSubmission(id,req.score(),req.comment(),user);return java.util.Map.of("graded",true);}
+    @GetMapping("/{id}/material") public ResponseEntity<FileSystemResource> material(@PathVariable long id,@AuthenticationPrincipal PortalUserDetails user){return download(assignments.material(id,user));}
+    @GetMapping("/submissions/{id}/file") public ResponseEntity<FileSystemResource> file(@PathVariable long id,@AuthenticationPrincipal PortalUserDetails user){return download(assignments.submissionFile(id,user));}
+    private ResponseEntity<FileSystemResource> download(AssignmentService.Download f){return ResponseEntity.ok().contentType(MediaType.parseMediaType(f.mimeType())).header(HttpHeaders.CONTENT_DISPOSITION,ContentDisposition.attachment().filename(f.name(),StandardCharsets.UTF_8).build().toString()).header("X-Content-Type-Options","nosniff").body(new FileSystemResource(f.path()));}
+    public record GradeRequest(@DecimalMin("0.0") @DecimalMax("100.0") double score,@Size(max=1000) String comment){}
+}

@@ -1,0 +1,11 @@
+target/
+.idea/
+*.iml
+.env
+uploads/
+.env.*
+!.env.example
+*.log
+*.dump
+*.pem
+*.key
