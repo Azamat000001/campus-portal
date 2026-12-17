@@ -1,4 +1,5 @@
 const outlines={
+ terms:'M3 5h18v16H3zM3 10h18M8 3v4M16 3v4M8 15h8',
  overview:'M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3zM14 14h7v7h-7z',
  schedule:'M3 5h18v16H3zM3 10h18M8 3v4M16 3v4',
  grades:'M4 20V9h4v11zM10 20V4h4v16zM16 20V12h4v8z',
@@ -17,6 +18,14 @@ function glyph(name){
 document.querySelectorAll('#nav button').forEach(b=>b.firstElementChild.outerHTML=glyph(b.dataset.page));
 document.querySelector('#logoutBtn').innerHTML=glyph('logout');
 document.querySelector('.icon-button').firstChild.replaceWith(...new DOMParser().parseFromString(glyph('notifications'),'text/html').body.children);
+function campusDate() {
+  return new Intl.DateTimeFormat('sv-SE',{timeZone:'Asia/Bishkek'}).format(new Date());
+}
+function previousLesson(day) {
+  const d=new Date(campusDate()+'T12:00:00Z');
+  d.setUTCDate(d.getUTCDate()-(d.getUTCDay()+7-day)%7);
+  return d.toISOString().slice(0,10);
+}
 const shortDate=value=>new Date(value).toLocaleDateString('ru-RU',{day:'numeric',month:'short'});
 function shortcut(page,title) {
   return '<button class="link-btn" data-go="'+page+'">'+title+' →</button>';
@@ -42,7 +51,7 @@ function recentGrades(items){
   return panel('Последние оценки',list(items.slice(0,5),g=>entry(g.student||g.course,g.assessment,'<span class="score">'+Number(g.score)+'</span>'),'Оценок пока нет'),shortcut('grades','Журнал'));
 }
 function installControls(){
-  document.querySelector('.top-actions').prepend(document.querySelector('#themeMode'));
+
   new MutationObserver(()=>{
     view.querySelectorAll('input, select, textarea').forEach(el=>{
       if(!el.hasAttribute('aria-label')&&!el.labels?.length) {
@@ -51,5 +60,35 @@ function installControls(){
       }
     });
   }).observe(view,{childList:true,subtree:true});
+}
+async function termsPage(){
+  const {years,semesters}=await api('/admin/terms');
+  const dates=t=>t.startsOn+' — '+t.endsOn;
+  const fields=`<label>Название<input name="name" maxlength="80" required></label>
+    <label>Начало<input type="date" name="startsOn" required></label>
+    <label>Окончание<input type="date" name="endsOn" required></label>
+    <p role="alert"></p><button class="primary">Добавить</button>`;
+  const forms=panel('Новый учебный год','<form id="years" class="term-form">'+fields+'</form>')+
+    panel('Новый семестр',years.length?`<form id="semesters" class="term-form"><label>Учебный год
+      <select name="academicYearId">${years.map(y=>'<option value="'+y.id+'">'+escapeHtml(y.name)+'</option>').join('')}</select></label>${fields}</form>`:'Сначала добавьте учебный год.');
+  const periods=list(years,y=>'<h3>'+escapeHtml(y.name)+'</h3>'+dates(y)+
+    list(semesters.filter(t=>t.academicYearId===y.id),t=>entry(t.name,dates(t)),'Семестров пока нет'),'Нет учебных периодов');
+  view.innerHTML='<div class="layout">'+panel('Академический календарь',periods)+'<div>'+forms+'</div></div>';
+  for(const form of view.querySelectorAll('.term-form')){
+    form.onsubmit=async event=>{
+      event.preventDefault();
+      const input=Object.fromEntries(new FormData(form));
+      if(input.academicYearId)input.academicYearId=Number(input.academicYearId);
+      const submit=form.querySelector('button');
+      submit.disabled=true;
+      try{
+        await api('/admin/terms/'+form.id,{method:'POST',body:JSON.stringify(input)});
+        toast('Период добавлен');
+        navigate('terms');
+      }catch(error){
+        form.querySelector('[role=alert]').textContent=error.message;
+      }finally{submit.disabled=false}
+    };
+  }
 }
 

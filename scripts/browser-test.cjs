@@ -101,21 +101,88 @@ async function main() {
       return p;
     }
     const anon=await page();
+    await anon.selectOption('#themeMode','dark');
+    await anon.click('#reveal');
+    assert.equal(await anon.getAttribute('#password','type'),'text');
+    await anon.click('#reveal');
+    for(const theme of ['dark','light']){
+      await anon.selectOption('#themeMode',theme);
+      for(const selector of ['#username','#login-form .login-submit','#reveal','label[for=username]']){
+        assert(await anon.locator(selector).evaluate(contrast,false)>=4.5,theme+' '+selector);
+      }
+    }
     await anon.fill('#username','invalid');
     await anon.fill('#password','invalid');
     await anon.press('#password','Enter');
     await anon.waitForSelector('#login-error:not(:empty)');
     assert.equal(await anon.inputValue('#username'),'invalid');
-    await api(anon,'students',403);
+    const denied=await api(anon,'students',403);
+    assert.match(denied.headers()['content-security-policy'],/frame-ancestors 'none'/);
     const s=await login('261201','Campus123!','STUDENT',390);
     const t=await login('teacher.elena','Teach123!','TEACHER');
     const admin=await login('admin','Admin123!','ADMIN');
     for(const [p,role] of [[s,'STUDENT'],[t,'TEACHER'],[admin,'ADMIN']]) await dashboardMatrix(p,role);
     await s.setViewportSize({width:390,height:844});
     await admin.setViewportSize({width:390,height:844});
+    await api(s,'admin/terms',403);
+    await api(t,'admin/terms/years',403,{});
+    await admin.press('[data-page=terms]','Enter');
+    const year='QA '+Date.now();
+    async function term(form,name,start,end) {
+      await admin.fill(form+' [name=name]',name);
+      await admin.fill(form+' [name=startsOn]',start);
+      await admin.fill(form+' [name=endsOn]',end);
+      const response=admin.waitForResponse(r=>r.url().endsWith('/terms/'+form.slice(1)));
+      await admin.click(form+' button');
+      return await response;
+    }
+    const y=await term('#years',year,'2031-09-01','2032-06-30');
+    assert.equal(y.status(),201);
+    const yearId=String((await y.json()).id);
+    await admin.waitForSelector('#semesters option[value="'+yearId+'"]',{state:'attached'});
+    await admin.selectOption('#semesters select',yearId);
+    assert.equal((await term('#semesters','Осень','2031-08-01','2031-12-31')).status(),400);
+    assert.equal(await admin.inputValue('#semesters [name=name]'),'Осень');
+    assert.equal((await term('#semesters','Осень','2031-09-01','2031-12-31')).status(),201);
+    await admin.waitForSelector('#view .entry b');
+    assert(await admin.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
     await admin.press('[data-page=people]','Enter');
     await admin.waitForSelector('[data-recovery]');
     assert(await admin.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
+    for(const p of [s,t]){
+      await p.press('[data-page=schedule]','Enter');
+      const link=p.locator('#exportIcs');
+      await link.waitFor();
+      const url=await link.getAttribute('href');
+      const res=await p.request.get(base+url);
+      assert.equal(res.status(),200);
+      assert.match(await res.text(),/BEGIN:VEVENT/);
+      assert.equal((await admin.request.get(base+url)).status(),403);
+      const download=p.waitForEvent('download');
+      await link.click();
+      assert.equal((await download).suggestedFilename(),'campus-week.ics');
+    }
+    await t.press('[data-page=attendance]','Enter');
+    await t.click('#loadRoster');
+    const first=t.locator('[data-status]').first();
+    await first.waitFor();
+    const studentId=await first.getAttribute('data-status');
+    const date=await t.inputValue('input[name=date]');
+    const scheduleId=await t.inputValue('select[name=scheduleId]');
+    const roster='attendance/roster?scheduleId='+scheduleId+'&date='+date;
+    await api(s,roster,403);
+    const status=await first.inputValue()==='LATE'?'PRESENT':'LATE';
+    await first.selectOption(status);
+    const saved=t.waitForResponse(r=>r.url().endsWith('/attendance/batch'));
+    await t.click('#saveAttendance');
+    assert.equal((await saved).status(),200);
+    const rows=await (await api(t,roster)).json();
+    assert.equal(rows.find(r=>String(r.studentId)===studentId).status,status);
+    const wrong=new Date(date);
+    wrong.setUTCDate(wrong.getUTCDate()-1);
+    await api(t,roster.replace(date,wrong.toISOString().slice(0,10)),409);
+    await api(s,'attendance/students/2/history',403);
+    console.log('PASS ICS and attendance');
     await s.press('[data-page=grades]','Enter');
     await s.waitForSelector('[data-page=grades][aria-current=page]');
     for(const p of [s,t]) {

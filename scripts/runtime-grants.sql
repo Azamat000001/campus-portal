@@ -14,4 +14,11 @@ GRANT USAGE ON SEQUENCE student_groups_id_seq, students_id_seq, teachers_id_seq,
     user_accounts_id_seq, schedule_overrides_id_seq, attendance_id_seq,
     notifications_id_seq, assignments_id_seq, assignment_submissions_id_seq,
     audit_log_id_seq TO :"runtime";
+-- PostgreSQL requires UPDATE privilege on a column for SELECT FOR SHARE.
+GRANT UPDATE (student_id) ON enrollments TO :"runtime";
+GRANT SELECT ON course_offerings TO :"runtime";
+GRANT SELECT, INSERT ON academic_years, semesters TO :"runtime";
+GRANT USAGE ON SEQUENCE academic_years_id_seq, semesters_id_seq TO :"runtime";
+GRANT SELECT, INSERT, UPDATE ON lesson_sessions TO :"runtime";
+GRANT USAGE ON SEQUENCE lesson_sessions_id_seq TO :"runtime";
 COMMIT;

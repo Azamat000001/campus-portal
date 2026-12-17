@@ -21,3 +21,7 @@ progress::-webkit-progress-value {background:var(--primary)}
  .crumb {display:none}
  .topbar {justify-content:flex-end}
 }
+.term-form label {display:grid;gap:5px;margin-block:12px}
+.term-form [role=alert] {color:var(--danger)}
+.panel + .panel {margin-top:16px}
+.layout > .panel + .panel {margin-top:0}
