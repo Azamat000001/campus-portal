@@ -14,4 +14,12 @@ public class DashboardController {
     private final DashboardService dashboard;
     public DashboardController(DashboardService dashboard){this.dashboard=dashboard;}
     @GetMapping("/student") public Object student(@AuthenticationPrincipal PortalUserDetails user){if(!"STUDENT".equals(user.role()))throw new ResponseStatusException(HttpStatus.FORBIDDEN);return dashboard.student(user.personId(),user);}
+
+    @GetMapping("/teacher")
+    public Object teacher(@AuthenticationPrincipal PortalUserDetails user) {
+        if (user == null || !"TEACHER".equals(user.role())) {
+            throw new ResponseStatusException(HttpStatus.FORBIDDEN);
+        }
+        return dashboard.teacher(user);
+    }
 }

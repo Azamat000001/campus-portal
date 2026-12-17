@@ -1,6 +1,65 @@
 const { chromium } = require('playwright');
 const assert = require('node:assert/strict');
 const base = 'http://127.0.0.1:18765';
+// Compare computed sRGB foregrounds against the composite of ancestor backgrounds.
+function contrast(el, focus) {
+  const rgb = color => color.match(/[\d.]+/g).map(Number);
+  const blend = (fg,bg) => fg.slice(0,3).map((v,i)=>bg[i]+(v-bg[i])*(fg[3]??1));
+  const light = c => c.map(v=>v/255).map(v=>v<=0.04045?v/12.92:((v+0.055)/1.055)**2.4)
+    .reduce((sum,v,i)=>sum+v*[0.2126,0.7152,0.0722][i],0);
+  const style=getComputedStyle(el);
+  if(focus && (style.outlineStyle==='none'||!parseFloat(style.outlineWidth))) return 0;
+  let bg=[255,255,255];
+  const layers=[];
+  for(let node=focus?el.parentElement:el;node;node=node.parentElement)
+    layers.unshift(rgb(getComputedStyle(node).backgroundColor));
+  for(const layer of layers) bg=blend(layer,bg);
+  const a=light(bg), b=light(blend(rgb(focus?style.outlineColor:style.color),bg));
+  return (Math.max(a,b)+0.05)/(Math.min(a,b)+0.05);
+}
+
+async function dashboardMatrix(p, role) {
+  const mode=p.locator('#themeMode');
+  const stat=p.locator('#view .stat').first();
+  await mode.selectOption('system');
+  for(const colorScheme of ['dark','light']) {
+    await p.emulateMedia({colorScheme,reducedMotion:'reduce'});
+    await p.waitForSelector('html[data-theme='+colorScheme+']');
+  }
+  for(const theme of ['light','dark']) {
+    await p.emulateMedia({colorScheme:theme==='light'?'dark':'light'});
+    await mode.selectOption(theme);
+    await p.reload();
+    await stat.waitFor();
+    assert.equal(await mode.inputValue(),theme);
+    assert.equal(await p.locator('html').getAttribute('data-theme'),theme);
+    for(const width of [320,390,768,1024,1440,1920]) {
+      const label=[role,theme,width].join(' ');
+      await p.setViewportSize({width,height:width<768?844:1050});
+      await p.evaluate(async()=>{await document.fonts.ready; window.scrollTo(0,0)});
+      assert(await stat.isVisible(),label);
+      assert(await stat.evaluate(el=>{
+        const rect=el.getBoundingClientRect();
+        return rect.left>=-1 && rect.right<=innerWidth+1 && rect.top<innerHeight;
+      }),label+' first metric outside viewport');
+      assert(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),label+' horizontal overflow');
+      if(width===1440) {
+        await p.screenshot({path:'docs/screenshots/'+role+'-'+theme+'.png',animations:'disabled'});
+        const button=p.locator('button[data-page=overview]');
+        await button.focus();
+        await p.keyboard.press('Tab');
+        await p.keyboard.press('Shift+Tab');
+        assert(await button.evaluate(el=>el.matches(':focus-visible')),label+' keyboard focus');
+        for(const [element,focus,min] of [[button,true,3],[button,false,4.5],[mode,false,4.5]]) {
+          const ratio=await element.evaluate(contrast,focus);
+          assert(ratio>=min,label+' '+(focus?'focus':'text')+' contrast '+ratio+' required '+min);
+        }
+      }
+    }
+    console.log('PASS',role,theme,'six dashboard widths, contrast, keyboard and persistence');
+  }
+}
+
 async function main() {
   assert.equal(process.env.DB_URL, 'jdbc:postgresql://localhost:5432/campus_portal_test?currentSchema=browserqa');
   const browser = await chromium.launch({channel:'msedge'});
@@ -51,6 +110,8 @@ async function main() {
     const s=await login('261201','Campus123!','STUDENT',390);
     const t=await login('teacher.elena','Teach123!','TEACHER');
     const admin=await login('admin','Admin123!','ADMIN');
+    for(const [p,role] of [[s,'STUDENT'],[t,'TEACHER'],[admin,'ADMIN']]) await dashboardMatrix(p,role);
+    await s.setViewportSize({width:390,height:844});
     await admin.setViewportSize({width:390,height:844});
     await admin.press('[data-page=people]','Enter');
     await admin.waitForSelector('[data-recovery]');

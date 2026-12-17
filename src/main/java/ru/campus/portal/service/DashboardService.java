@@ -38,4 +38,27 @@ public class DashboardService {
         return convert(schedule.week(user,today.plusWeeks(1),null)).stream().filter(e->!"CANCELLED".equals(e.get("status"))).limit(5).toList();
     }
     private List<Map<String,Object>> convert(List<ru.campus.portal.model.CalendarEvent> events){return events.stream().map(e->{Map<String,Object> m=new LinkedHashMap<>();m.put("scheduleId",e.scheduleId());m.put("courseId",e.courseId());m.put("course",e.course());m.put("teacher",e.teacher());m.put("date",e.date());m.put("startsAt",e.startsAt());m.put("endsAt",e.endsAt());m.put("room",e.room());m.put("status",e.status());return m;}).toList();}
+
+    public Map<String,Object> teacher(PortalUserDetails user) {
+        long teacherId = user.personId();
+        var courses = db.queryForList("""
+                SELECT c.id, c.title, COUNT(e.student_id) AS enrolled
+                FROM courses c LEFT JOIN enrollments e ON e.course_id=c.id
+                WHERE c.teacher_id=? AND c.active
+                GROUP BY c.id, c.title ORDER BY c.title, c.id
+                """, teacherId);
+        Long students = db.queryForObject("""
+                SELECT COUNT(DISTINCT e.student_id)
+                FROM enrollments e JOIN courses c ON c.id=e.course_id
+                WHERE c.teacher_id=? AND c.active
+                """, Long.class, teacherId);
+        Long pending = db.queryForObject("""
+                SELECT COUNT(*) FROM assignment_submissions s
+                JOIN assignments a ON a.id=s.assignment_id
+                JOIN courses c ON c.id=a.course_id
+                WHERE c.teacher_id=? AND c.active AND a.teacher_id=c.teacher_id AND s.status<>'GRADED'
+                """, Long.class, teacherId);
+        return Map.of("courses", courses, "students", students, "pending", pending,
+                "upcoming", nextEvents(user), "notifications", notifications.list(user.id(), 5));
+    }
 }

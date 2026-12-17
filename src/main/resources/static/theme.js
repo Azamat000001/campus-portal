@@ -1,0 +1,28 @@
+(() => {
+  const system=matchMedia('(prefers-color-scheme: dark)');
+  let mode='system';
+  try { mode=localStorage.getItem('campus.theme')||mode; } catch {}
+  if(!['dark','light','system'].includes(mode)) mode='system';
+  function apply() {
+    document.documentElement.dataset.theme=mode==='system'?(system.matches?'dark':'light'):mode;
+  }
+  apply();
+  system.addEventListener('change',apply);
+  document.addEventListener('DOMContentLoaded',()=>{
+    const select=document.querySelector('#themeMode');
+    select.value=mode;
+    select.onchange=()=>{
+      mode=select.value;
+      apply();
+      try {localStorage.setItem('campus.theme',mode)} catch {}
+    };
+    const button=document.querySelector('#reveal');
+    button.onclick=()=>{
+      const input=document.querySelector('#password');
+      const show=input.type==='password';
+      input.type=show?'text':'password';
+      button.textContent=show?'Скрыть пароль':'Показать пароль';
+      button.setAttribute('aria-pressed',show);
+    };
+  });
+})();

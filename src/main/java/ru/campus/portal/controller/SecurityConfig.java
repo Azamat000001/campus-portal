@@ -31,7 +31,9 @@ public class SecurityConfig {
 
     @Bean SecurityFilterChain securityFilterChain(HttpSecurity http, DaoAuthenticationProvider provider,
                                                    SecurityContextRepository contexts, AccountService accounts) throws Exception {
-        http.authenticationProvider(provider)
+        http.headers(h -> h.contentSecurityPolicy(p -> p.policyDirectives(
+                "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; object-src 'none'; base-uri 'none'; frame-ancestors 'none'; form-action 'self'")))
+            .authenticationProvider(provider)
             .addFilterBefore(new AccountStatusFilter(accounts),
                     org.springframework.security.web.access.intercept.AuthorizationFilter.class)
             .securityContext(c -> c.securityContextRepository(contexts))
@@ -40,7 +42,7 @@ public class SecurityConfig {
             .formLogin(c -> c.disable())
             .httpBasic(c -> c.disable())
             .authorizeHttpRequests(a -> a
-                .requestMatchers("/", "/index.html", "/styles.css", "/app.js", "/favicon.ico", "/api/auth/**", "/api/support/chat", "/swagger-ui/**", "/swagger-ui.html", "/v3/api-docs/**", "/actuator/health", "/actuator/health/**").permitAll()
+                .requestMatchers("/", "/index.html", "/styles.css", "/portal.css", "/theme.js", "/components.js", "/app.js", "/favicon.ico", "/api/auth/**", "/api/support/chat", "/swagger-ui/**", "/swagger-ui.html", "/v3/api-docs/**", "/actuator/health", "/actuator/health/**").permitAll()
                 .requestMatchers("/actuator/**").hasRole("ADMIN")
                 .requestMatchers("/api/admin/**").hasRole("ADMIN")
                 .requestMatchers(HttpMethod.POST, "/api/courses").hasRole("ADMIN")
