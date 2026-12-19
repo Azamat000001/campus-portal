@@ -2,7 +2,7 @@ const $ = s => document.querySelector(s);
 const view = $('#view');
 let currentUser = null;
 let csrfToken = null;
-const headings = { terms:'Учебные периоды', overview:'Обзор', schedule:'Расписание', grades:'Оценки', courses:'Курсы', finance:'Оплата контракта', teacher:'Кабинет учителя', admin:'Администрирование', attendance:'Посещаемость', assignments:'Задания', notifications:'Уведомления', people:'Люди и группы', 'schedule-admin':'Управление расписанием', 'finance-admin':'Финансовая сводка', audit:'Журнал действий' };
+const headings = { offerings:'Курсы по семестрам', terms:'Учебные периоды', overview:'Обзор', schedule:'Расписание', grades:'Оценки', courses:'Курсы', finance:'Оплата контракта', teacher:'Кабинет учителя', admin:'Администрирование', attendance:'Посещаемость', assignments:'Задания', notifications:'Уведомления', people:'Люди и группы', 'schedule-admin':'Управление расписанием', 'finance-admin':'Финансовая сводка', audit:'Журнал действий' };
 const money = n => new Intl.NumberFormat('ru-RU').format(Number(n || 0)) + ' сом';
 
 async function api(path, options = {}) {
@@ -60,6 +60,7 @@ async function render(page) {
     if(page==='people') return await peoplePage();
     if(page==='schedule-admin') return await scheduleAdmin();
     if(page==='finance-admin') return await financeAdmin();
+    if(page==='offerings') return await offeringsPage();
     if(page==='terms') return await termsPage();
     if(page==='audit') return await auditPage();
   } catch(error) { view.innerHTML=`<section class="panel empty">Не удалось загрузить данные: ${escapeHtml(error.message)}</section>`; }

@@ -62,7 +62,7 @@ BEGIN
         IF rows_before <> rows_after THEN RAISE EXCEPTION 'Count mismatch in %', t; END IF;
         checked := checked + 1;
     END LOOP;
-    IF checked <> 19 OR (('SOURCE_SCHEMA' = 'browserqa') <> EXISTS (SELECT 1 FROM TARGET_SCHEMA.user_accounts)) THEN
+    IF checked <> 24 OR (('SOURCE_SCHEMA' = 'browserqa') <> EXISTS (SELECT 1 FROM TARGET_SCHEMA.user_accounts)) THEN
         RAISE EXCEPTION 'Incomplete synthetic fixture';
     END IF;
     RAISE NOTICE 'Verified row counts for % tables', checked;

@@ -1,4 +1,5 @@
 const outlines={
+ offerings:'M3 4h18v16H3zM3 9h18M9 9v11M13 13h4M13 16h4',
  terms:'M3 5h18v16H3zM3 10h18M8 3v4M16 3v4M8 15h8',
  overview:'M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3zM14 14h7v7h-7z',
  schedule:'M3 5h18v16H3zM3 10h18M8 3v4M16 3v4',

@@ -30,3 +30,14 @@ progress::-webkit-progress-value {background:var(--primary)}
 #accountMenu .card {position:absolute;z-index:10;right:0;top:calc(100% + 8px);width:230px;display:grid;gap:10px;overflow-wrap:anywhere}
 #accountMenu small {color:var(--muted)}
 .placeholder::after {content:"";display:block;margin:14px 0;width:65%;height:12px;border-radius:6px;background:var(--line);box-shadow:0 22px var(--line)}
+
+/* Semester-specific course sections */
+.offerings { display: grid; gap: 18px; grid-template-columns: minmax(0,1fr); }
+.offerings form { display: grid; grid-template-columns: repeat(auto-fit,minmax(min(220px,100%),1fr)); align-items: end; gap: 14px; }
+.offerings label { display: grid; gap: 6px; min-width: 0; font-weight: 600; }
+.offerings :is(input,select) { width: 100%; font-weight: 400; }
+.offerings [role=alert] { color: var(--danger); grid-column: 1 / -1; }
+.offerings [role=alert]:empty { display: none; }
+.offerings article { border-top: 1px solid var(--line); padding: 16px 0; }
+.offerings .progress-label { margin: 8px 0; }
+.offerings {overflow-wrap:anywhere;min-width:0}
