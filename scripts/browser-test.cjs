@@ -148,9 +148,89 @@ async function main() {
     await admin.selectOption('#semesters select',yearId);
     assert.equal((await term('#semesters','Осень','2031-08-01','2031-12-31')).status(),400);
     assert.equal(await admin.inputValue('#semesters [name=name]'),'Осень');
-    assert.equal((await term('#semesters','Осень','2031-09-01','2031-12-31')).status(),201);
+    const autumn=await term('#semesters','Осень','2031-09-01','2031-12-31');
+    assert.equal(autumn.status(),201);
     await admin.waitForSelector('#view .entry b');
     assert(await admin.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
+    const spring=await api(admin,'admin/terms/semesters',201,{
+      academicYearId:Number(yearId),name:'Весна',startsOn:'2032-01-15',endsOn:'2032-06-30'
+    });
+    const student=await (await api(s,'auth/me')).json();
+    const teacher=await (await api(t,'auth/me')).json();
+    const groups=await (await api(admin,'admin/groups')).json();
+    const group=groups.find(g=>(g.groupName??g.group_name)===student.groupName);
+    assert(group,'Expected a demo group matching the student');
+    const course=(await (await api(admin,'courses')).json())[0];
+    const week=await (await api(admin,'schedule/week?from=2031-10-06')).json();
+    const slot=week.find(x=>x.groupName && x.room);
+    assert(slot,'demo must have a scheduled class');
+    const otherGroup=groups.find(g=>g.groupName!==slot.groupName).groupName;
+    const otherCourse=(await (await api(admin,'courses')).json()).find(c=>c.teacher!==slot.teacher);
+    const recurring={courseId:slot.courseId,groupName:otherGroup,room:'QA-unique',dayOfWeek:slot.dayOfWeek,startsAt:slot.startsAt,endsAt:slot.endsAt};
+    await api(admin,'schedule',409,recurring);
+    await api(admin,'schedule',409,{...recurring,courseId:otherCourse.id,room:slot.room});
+    await api(admin,'schedule',409,{...recurring,courseId:otherCourse.id,groupName:slot.groupName});
+    const other=week.find(x=>x.dayOfWeek===slot.dayOfWeek&&x.scheduleId!==slot.scheduleId);
+    assert(other);
+    await api(admin,'schedule/'+other.scheduleId+'/overrides',409,{classDate:other.date,status:'MOVED',startsAt:slot.startsAt,endsAt:slot.endsAt,room:slot.room});
+    console.log('PASS teacher, room, group and moved class conflicts');
+    const offerings=[];
+    for(const semesterId of [(await autumn.json()).id,(await spring.json()).id]) {
+      const input={courseId:course.id,semesterId,teacherId:teacher.personId,groupId:group.id,
+        sectionNumber:1,credits:3,capacity:1};
+      await api(t,'offerings',403,input);
+      const {id}=await (await api(admin,'offerings',201,input)).json();
+      const path='offerings/'+id;
+      await api(s,path+'/roster',403);
+      const member={studentId:student.personId};
+      await api(s,path+'/enrollments',403,member);
+      const enrollment=await (await api(admin,path+'/enrollments',201,member)).json();
+      await api(admin,path+'/enrollments',409,member);
+      offerings.push({id,path,enrollmentId:enrollment.id});
+    }
+    const candidates=(await (await api(admin,'students')).json()).filter(x=>x.groupName===student.groupName).slice(0,2);
+    assert.equal(candidates.length,2);
+    const {id:singleSeat}=await (await api(admin,'offerings',201,{
+      courseId:course.id,teacherId:teacher.personId,semesterId:(await spring.json()).id,
+      groupId:group.id,sectionNumber:2,credits:3,capacity:1
+    })).json();
+    const attempts=await Promise.all(candidates.map(x=>api(admin,'offerings/'+singleSeat+'/enrollments',0,{studentId:x.id})));
+    assert.deepEqual(attempts.map(x=>x.status()).sort(),[201,409]);
+    assert.equal((await (await api(admin,'offerings/'+singleSeat+'/roster')).json()).length,1);
+    console.log('PASS concurrent last seat');
+    const [fall,next]=offerings;
+    const mark={enrollmentId:fall.enrollmentId,assessment:'QA-C06',score:87};
+    await api(s,fall.path+'/grades',403,mark,'PUT');
+    await api(t,next.path+'/grades',403,mark,'PUT');
+    await api(t,fall.path+'/grades',200,mark,'PUT');
+    for(const item of offerings) {
+      const records=await (await api(s,item.path+'/roster')).json();
+      assert.equal(records.length,1);
+      assert.equal(records[0].studentId,student.personId);
+      assert.deepEqual(records[0].grades,item===fall?[{assessment:mark.assessment,score:87}]:[]);
+    }
+    for(const p of [admin,t,s]) {
+      await p.press('[data-page=offerings]','Enter');
+      await p.selectOption('#offeringSelect',String(fall.id));
+      await p.locator('#offeringRoster article').getByText(/QA-C06/).first().waitFor();
+      assert.equal(await p.isVisible('#newOffering'),p===admin);
+      assert.equal(await p.isVisible('#offeringEnrollment'),false);
+      if(p===admin) assert.match(await p.innerText('#offeringRoster'),/Свободных мест нет/);
+      assert.equal(await p.isVisible('#offeringGrade'),p===t);
+    }
+    const notices=async()=> (await (await api(s,'notifications')).json()).filter(n=>n.type==='OFFERING_GRADE');
+    const before=await notices();
+    await api(t,fall.path+'/grades',200,mark,'PUT');
+    assert.equal((await notices()).length,before.length);
+    await t.fill('#offeringGrade input[name=assessment]',mark.assessment);
+    await t.fill('#offeringGrade input[name=score]','89.5');
+    const graded=t.waitForResponse(r=>r.url().endsWith(fall.path+'/grades'));
+    await t.click('#offeringGrade button');
+    assert.equal((await graded).status(),200);
+    await t.locator('#offeringRoster article .score').filter({hasText:/89[.]5/}).first().waitFor();
+    assert.equal((await notices())[0].link,'/offerings');
+    assert.equal((await (await api(s,fall.path+'/roster')).json())[0].grades[0].score,89.5);
+    console.log('PASS two semesters, enrollment capacity, isolated grades and role-specific controls');
     await admin.press('[data-page=people]','Enter');
     await admin.waitForSelector('[data-recovery]');
     assert(await admin.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
