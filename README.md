@@ -119,3 +119,7 @@ docker-compose.yml
 | Администратор | [Обзор](docs/screenshots/ADMIN-light.png) | [Обзор](docs/screenshots/ADMIN-dark.png) |
 
 Учебные периоды описаны в [TERMS](docs/TERMS.md), экспорт в [ICS](docs/ICS.md), создание первого администратора в [BOOTSTRAP](docs/BOOTSTRAP.md). Вне demo загрузка, скачивание и создание заданий через multipart закрыты до проверки файлового хранилища. Перед развёртыванием прочтите [требования к БД](docs/DATABASE.md).
+
+## Локальное демо Windows
+
+Из корня репозитория выполните .\run-demo.ps1 -Background и откройте http://127.0.0.1:8080. Остановить через .\run-demo.ps1 -Stop. Для пересборки после остановки используйте -Build -Background. Скрипт рассчитан на локальные campus_portal_demo и campus_demo_local. При парольной аутентификации задайте CAMPUS_DEMO_DB_PASSWORD только для процесса. Перед применением миграций сохраните pg_dump и копию uploads/demo. См. [семестровый журнал](docs/OFFERINGS.md) и [конфликты расписания](docs/CONFLICTS.md).

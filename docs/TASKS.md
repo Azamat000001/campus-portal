@@ -27,4 +27,9 @@
 |C03|P1|backend-developer|P203|Экспорт личной недели|CalendarExport*, app.js, ICS.md|Скачивание и запрет чужой роли|DONE|JUnit и Edge|
 |C04|P0|database-engineer|C02|Занятия и посещаемость|V4/V5, Attendance*, app.js|Привязка, права, аудит|TESTING|7/7 привязаны, переносы требуют ретеста|
 |C05|P1|backend-developer|C04|Список и создание периодов|Term*, components.js, TERMS.md|Даты в пределах года, ADMIN|DONE|MockMvc/сервис и Edge|
-|C06|P0|backend-developer|C04,C05|Связать зачисления с проведениями|db, PortalService, ScheduleService, app.js|Два семестра, независимые списки, конфликты|TODO|Ожидает|
+|C06|P0|backend-developer|C04,C05|Связать зачисления с проведениями|db, PortalService, ScheduleService, app.js|Два семестра, независимые списки, конфликты|TESTING|Проверены журнал и зачисления, ещё нужны связи расписания и заданий|
+|C07|P0|security-engineer|C04|Конфликты шаблонов и исключений|ScheduleService, AdminManagementService, CONFLICTS.md|409 для преподавателя, группы, аудитории и переноса|DONE|JUnit и Edge|
+|C08|P0|backend-developer|C06|Привязать занятия, задания и уведомления к проведению|ScheduleService, AssignmentService, AttendanceService, db|Изоляция преподавателей и семестров по всем маршрутам|TODO|Остаётся прежняя привязка к предмету|
+|C09|P0|database-engineer|C06|Привязка программ и перенос истории|db, admin, static|Сверка старых записей без автоматического угадывания|TODO|Есть только схема справочников|
+|C10|P0|backend-developer|C06|Категории оценок, история и GPA|DashboardService, OfferingService, static|Веса, пересдачи, два семестра, нулевой знаменатель|TODO|Предварительная политика в PRODUCT_REQUIREMENTS|
+|C11|P1|product-manager|C08|Задания, карантин, финансы, FAQ и расширение администрирования|PRODUCT_REQUIREMENTS.md|Сценарии U07–U09 и регрессия|BACKLOG|До закрытия Phase 3|
