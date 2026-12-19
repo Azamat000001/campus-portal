@@ -4,3 +4,26 @@ target
 uploads
 .env
 *.iml
+
+# Local database archives, credentials and machine-specific settings
+backups/
+*.backup
+*.sql.gz
+*.dump.*
+*.p12
+*.pfx
+*.jks
+*.keystore
+*.local
+*.local.*
+application-local.*
+application-secrets.*
+pgpass.conf
+.pgpass
+secrets/
+
+*.dump
+.env.*
+*.pem
+*.key
+*.log
