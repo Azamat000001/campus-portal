@@ -5,7 +5,11 @@
   <title>Campus — учебный портал</title><link rel="stylesheet" href="/styles.css">
 <link rel="stylesheet" href="/portal.css"><link rel="stylesheet" href="/visual.css"><script src="/theme.js"></script></head>
 <body>
-<select id="themeMode" aria-label="Тема оформления"><option value="system">Системная</option><option value="light">Светлая</option><option value="dark">Тёмная</option></select>
+<header class="public-header" id="public-header">
+  <a class="brand public-brand" href="/"><span class="brand-mark" aria-hidden="true"><svg width="23" height="23" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M2 9l10-5 10 5-10 5zM6 11v6q6 5 12 0v-6M22 9v8"/></svg></span><span>Campus Portal</span></a>
+  <nav aria-label="Публичная навигация"><a href="/about" lang="en">About Us</a><a class="public-signin" href="#username" lang="en">Sign In</a></nav>
+  <select id="themeMode" aria-label="Тема оформления"><option value="system">Системная</option><option value="light">Светлая</option><option value="dark">Тёмная</option></select>
+</header>
 <section id="login-screen" class="login-screen">
   <figure class="login-visual">
     <img src="/about-campus.webp" width="1536" height="1024" alt="" fetchpriority="high">
@@ -31,7 +35,7 @@
       <button class="primary login-submit">Изменить пароль</button>
       <a href="/">Вернуться ко входу</a>
     </form>
-    <p><a href="/about" lang="en">About Us</a></p>
+
   </div>
 </section>
 
@@ -54,12 +58,13 @@
       <button class="nav-item admin-only" data-page="schedule-admin"><span>⚙</span> Управление расписанием</button>
       <button class="nav-item admin-only" data-page="finance-admin"><span>◇</span> Финансовая сводка</button>
       <button class="nav-item admin-only" data-page="audit"><span>▤</span> Журнал действий</button>
+      <a class="nav-item sidebar-about" href="/about" lang="en"><svg aria-hidden="true" width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M12 11v5m0-9v1"/></svg> About Us</a>
     </nav>
     <div class="side-bottom"><div class="help-card"><div class="help-icon">✦</div><b>Нужна помощь?</b><p>Спроси Campus AI</p><button class="help-button" id="support-open">Открыть помощника ↗</button></div>
       <div class="profile"><div class="avatar" id="profileAvatar">--</div><div class="profile-info"><b id="profileName">Пользователь</b><small id="profileRole"></small></div><button class="logout-button" id="logoutBtn" title="Выйти из аккаунта">↪</button></div>
     </div>
   </aside>
-  <main class="main"><header class="topbar"><div class="crumb">Кабинет <span>/</span> <b id="pageTitle">Обзор</b></div><div class="top-actions"><button class="icon-button" data-page="notifications" title="Уведомления">♧<i></i><span id="topUnread" class="top-counter"></span></button><details id="accountMenu"><summary class="avatar small" id="topAvatar" aria-label="Мой аккаунт">--</summary><div class="card"><b id="accountName"></b><small id="accountLogin"></small><button class="btn" id="accountExit">Выйти из аккаунта</button></div></details></div></header>
+  <main class="main"><header class="topbar"><div class="crumb">Кабинет <span>/</span> <b id="pageTitle">Обзор</b></div><div class="top-actions"><a class="mobile-about" href="/about" lang="en">About Us</a><button class="icon-button" data-page="notifications" title="Уведомления">♧<i></i><span id="topUnread" class="top-counter"></span></button><details id="accountMenu"><summary class="avatar small" id="topAvatar" aria-label="Мой аккаунт">--</summary><div class="card"><b id="accountName"></b><small id="accountLogin"></small><button class="btn" id="accountExit">Выйти из аккаунта</button></div></details></div></header>
     <div class="content"><section class="welcome"><div class="welcome-copy"><div class="eyebrow" id="welcomeDate"></div><h1 id="welcomeGreeting">Добро пожаловать <span>✦</span></h1><p>Ваши учебные дела в одном месте.</p></div><span class="welcome-role" id="welcomeRole"></span></section><section id="view" aria-live="polite"></section><footer><span>© 2026 Campus Portal</span><a href="/about" lang="en">About Us</a></footer></div>
   </main>
 </div>

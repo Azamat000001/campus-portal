@@ -131,7 +131,7 @@ async function main() {
         }
       }
     }
-    const aboutLink=anon.locator('#login-screen').getByRole('link',{name:'About Us'});
+    const aboutLink=anon.locator('#public-header').getByRole('link',{name:'About Us'});
     await aboutLink.click();
     await anon.waitForURL(base+'/about');
     await anon.goto(base);

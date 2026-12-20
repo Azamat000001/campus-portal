@@ -6,6 +6,7 @@
   <meta name="description" content="Meet the two conceptual brands behind the Campus Portal demonstration project in Bishkek, Kyrgyzstan.">
   <title>About Us | Campus Technologies</title>
   <script src="/theme.js"></script>
+  <script src="/about-nav.js" defer></script>
   <link rel="stylesheet" href="/styles.css">
   <link rel="stylesheet" href="/about.css">
   <link rel="stylesheet" href="/visual.css">
@@ -18,7 +19,7 @@
       <nav aria-label="About page"><a href="#story">Our story</a><a href="#university">University</a><a href="#programs">Programs</a></nav>
       <div class="about-header-actions">
         <select id="themeMode" aria-label="Color theme"><option value="system">System</option><option value="light">Light</option><option value="dark">Dark</option></select>
-        <a class="about-button" href="/">Campus Portal <span aria-hidden="true">↗</span></a>
+        <a class="about-button" href="/" data-portal-return><span aria-hidden="true">←</span> <span data-return-label>Sign In</span></a>
       </div>
     </div>
   </header>
@@ -116,7 +117,7 @@
     <section id="contact" class="about-band" aria-labelledby="contact-title">
       <div class="about-wrap about-section about-split">
         <p class="about-kicker">Contact information</p>
-        <div><h2 id="contact-title">Bishkek, Kyrgyzstan</h2><p>Bishkek is the setting for the project concept. The demo provides no public office, email address or admissions service.</p><a class="about-text-link" href="/">Return to Campus Portal <span aria-hidden="true">↗</span></a></div>
+        <div><h2 id="contact-title">Bishkek, Kyrgyzstan</h2><p>Bishkek is the setting for the project concept. The demo provides no public office, email address or admissions service.</p><a class="about-text-link" href="/" data-portal-return><span aria-hidden="true">←</span> <span data-return-label>Return to sign in</span></a></div>
       </div>
     </section>
   </main>

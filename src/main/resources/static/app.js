@@ -23,9 +23,10 @@ async function api(path, options = {}) {
 function toast(message) { const el=$('#toast'); el.textContent=message; el.classList.add('show'); setTimeout(()=>el.classList.remove('show'),2600); }
 function initials(name) { return (name||'').trim().split(/\s+/).slice(0,2).map(x=>x[0]).join('').toUpperCase() || '??'; }
 function roleLabel(role, group) { return role==='STUDENT' ? `Студент · ${group}` : role==='TEACHER' ? 'Преподаватель' : 'Администратор'; }
-function showLogin() { currentUser=null; $('#appShell').style.display='none'; $('#login-screen').style.display='grid'; }
+function showLogin() { currentUser=null; $('#public-header').hidden=false; $('#appShell').style.display='none'; $('#login-screen').style.display='grid'; }
 function showApp(user) {
   currentUser=user;
+  $('#public-header').hidden=true;
   $('#login-screen').style.display='none'; $('#appShell').style.display='flex';
   document.querySelector('.top-actions').prepend($('#themeMode'));
   $('#profileName').textContent=user.fullName; $('#profileRole').textContent=roleLabel(user.role,user.groupName);

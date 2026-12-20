@@ -133,3 +133,36 @@ body:has(.login-screen:not([style*="none"])) { background: radial-gradient(ellip
   #view[data-page="overview"] > :is(.grid,.admin-cards,.layout) { animation: none; }
   button, .about-button, .nav-item, .input { transition: none; }
 }
+
+/* Public navigation and the portal's About link */
+.public-header {
+  position: relative; z-index: 2; display: flex; align-items: center; gap: 12px;
+  padding: 10px clamp(16px, 5vw, 64px); min-height: 66px;
+  background: var(--surface); border-bottom: 1px solid var(--line);
+}
+.public-header[hidden] { display: none; }
+.public-header .public-brand { margin: 0 auto 0 0; color: var(--ink); text-decoration: none; font-size: clamp(1rem, 2.5vw, 1.3rem); }
+.public-header nav { display: flex; align-items: center; gap: clamp(4px, 1.4vw, 16px); }
+.public-header nav a, .mobile-about {
+  display: inline-flex; align-items: center; justify-content: center; min-height: 44px;
+  padding: 0 10px; border-radius: 10px; text-decoration: none; font-weight: 650;
+}
+.public-header nav a:hover, .mobile-about:hover { background: var(--secondary); }
+.public-header nav .public-signin { color: var(--on-primary); background: var(--primary); }
+.public-header nav .public-signin:hover { background: var(--hover); }
+.public-header #themeMode { flex: none; }
+.login-screen { min-height: calc(100dvh - 66px); }
+.sidebar-about { text-decoration: none; margin-top: 12px; border-top: 1px solid var(--line); border-radius: 0 0 11px 11px; }
+.sidebar-about:hover { color: var(--ink); background: var(--secondary); }
+.mobile-about { display: none; }
+@media (max-width: 850px) {
+  .sidebar-about { display: none; }
+  .mobile-about { display: inline-flex; }
+}
+@media (max-width: 560px) {
+  .public-header { flex-wrap: wrap; gap: 4px 8px; padding: 8px 12px; }
+  .public-header .public-brand { gap: 6px; }
+  .public-header nav { margin-left: auto; }
+  .public-header #themeMode { margin-left: auto; }
+  .login-screen { padding-top: 20px; }
+}
