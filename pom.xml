@@ -1,15 +1,25 @@
 <project xmlns="http://maven.apache.org/POM/4.0.0" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 https://maven.apache.org/xsd/maven-4.0.0.xsd">
   <modelVersion>4.0.0</modelVersion>
-  <parent><groupId>org.springframework.boot</groupId><artifactId>spring-boot-starter-parent</artifactId><version>3.5.15</version><relativePath/></parent>
+  <parent><groupId>org.springframework.boot</groupId><artifactId>spring-boot-starter-parent</artifactId><version>3.5.16</version><relativePath/></parent>
   <groupId>ru.campus</groupId><artifactId>campus-portal</artifactId><version>0.0.1-SNAPSHOT</version>
   <name>Campus Portal</name><description>Student and teacher campus portal</description>
   <properties>
     <java.version>17</java.version>
+    <!-- Security patches newer than the last Spring Boot 3.5 OSS BOM. -->
+    <tomcat.version>10.1.63</tomcat.version>
+    <postgresql.version>42.7.15</postgresql.version>
+    <jackson-bom.version>2.21.10</jackson-bom.version>
+    <log4j2.version>2.26.1</log4j2.version>
     <flyway.version>11.20.3</flyway.version>
     <maven.compiler.release>17</maven.compiler.release>
     <maven.compiler.source>17</maven.compiler.source>
     <maven.compiler.target>17</maven.compiler.target>
   </properties>
+  <dependencyManagement>
+    <dependencies>
+      <dependency><groupId>org.apache.commons</groupId><artifactId>commons-lang3</artifactId><version>3.20.0</version></dependency>
+    </dependencies>
+  </dependencyManagement>
   <dependencies>
     <dependency><groupId>org.springframework.boot</groupId><artifactId>spring-boot-starter-web</artifactId></dependency>
     <dependency><groupId>org.springframework.boot</groupId><artifactId>spring-boot-starter-jdbc</artifactId></dependency>

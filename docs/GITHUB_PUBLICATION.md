@@ -1,6 +1,8 @@
 # GitHub publication handoff
 
 - Repository name: campus-portal
+- Visibility: Public after approval and clearance of the data provenance check.
+- Default branch: main
 - Description: Academic portal for students, teachers, and administrators, built with Spring Boot and PostgreSQL.
 - Topics: java, spring-boot, postgresql, flyway, maven, docker, playwright, education, student-information-system, academic-management
 - Suggested license: Apache-2.0, subject to the rights holder's approval and verification of third-party materials.
