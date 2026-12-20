@@ -1,15 +1,13 @@
-FROM eclipse-temurin:17-jdk AS build
+FROM maven:3.9.11-eclipse-temurin-17 AS build
 WORKDIR /workspace
-COPY pom.xml mvnw ./
-COPY .mvn/wrapper/ .mvn/wrapper/
-RUN sed -i 's/\r$//' mvnw && sh ./mvnw -B -ntp --version
+COPY pom.xml ./
 COPY src ./src
-RUN sh ./mvnw -B -ntp verify
+RUN mvn -B -ntp verify
 
-FROM eclipse-temurin:17-jre
+FROM eclipse-temurin:17-jre-alpine
 WORKDIR /app
-RUN useradd --system --uid 10001 --create-home campus && mkdir -p /app/uploads && chown -R campus:campus /app
-COPY --from=build --chown=campus:campus /workspace/target/campus-portal-*.jar /app/app.jar
-USER campus
+RUN mkdir -p /app/uploads && chown -R 10001:10001 /app
+COPY --from=build --chown=10001:10001 /workspace/target/campus-portal-*.jar /app/app.jar
+USER 10001:10001
 EXPOSE 8080
 ENTRYPOINT ["java","-jar","/app/app.jar"]
