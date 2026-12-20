@@ -48,15 +48,21 @@ public class DashboardService {
                 GROUP BY c.id, c.title ORDER BY c.title, c.id
                 """, teacherId);
         Long students = db.queryForObject("""
-                SELECT COUNT(DISTINCT e.student_id)
-                FROM enrollments e JOIN courses c ON c.id=e.course_id
-                WHERE c.teacher_id=? AND c.active
+                WITH owner AS (SELECT CAST(? AS bigint) AS id)
+                SELECT COUNT(DISTINCT student_id) FROM (
+                  SELECT e.student_id FROM enrollments e JOIN courses c ON c.id=e.course_id
+                  WHERE c.teacher_id=(SELECT id FROM owner) AND c.active
+                  UNION ALL
+                  SELECT e.student_id FROM offering_enrollments e JOIN course_offerings o ON o.id=e.offering_id
+                  WHERE o.teacher_id=(SELECT id FROM owner)
+                ) assigned
                 """, Long.class, teacherId);
         Long pending = db.queryForObject("""
                 SELECT COUNT(*) FROM assignment_submissions s
                 JOIN assignments a ON a.id=s.assignment_id
                 JOIN courses c ON c.id=a.course_id
-                WHERE c.teacher_id=? AND c.active AND a.teacher_id=c.teacher_id AND s.status<>'GRADED'
+                LEFT JOIN course_offerings o ON o.id=a.offering_id
+                WHERE a.teacher_id=? AND a.published AND a.teacher_id=COALESCE(o.teacher_id,c.teacher_id) AND s.status<>'GRADED'
                 """, Long.class, teacherId);
         return Map.of("courses", courses, "students", students, "pending", pending,
                 "upcoming", nextEvents(user), "notifications", notifications.list(user.id(), 5));

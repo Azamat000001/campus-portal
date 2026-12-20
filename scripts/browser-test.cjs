@@ -231,6 +231,63 @@ async function main() {
     assert.equal((await notices())[0].link,'/offerings');
     assert.equal((await (await api(s,fall.path+'/roster')).json())[0].grades[0].score,89.5);
     console.log('PASS two semesters, enrollment capacity, isolated grades and role-specific controls');
+    const pattern={offeringId:fall.id,courseId:course.id,groupName:student.groupName,
+      dayOfWeek:1,startsAt:'20:00',endsAt:'20:45',room:'QA-'+fall.id};
+    await api(t,'schedule',403,pattern);
+    const semesterScheduleId=(await (await api(admin,'schedule',201,pattern)).json()).id;
+    try {
+      for(const actor of [s,t]) {
+        const events=async from=>(await (await api(actor,'schedule/week?from='+from)).json())
+          .filter(x=>x.scheduleId===semesterScheduleId);
+        assert.equal((await events('2031-10-06'))[0].offeringId,fall.id);
+        assert.equal((await events('2032-02-02')).length,0);
+      }
+      await api(admin,'schedule/'+semesterScheduleId+'/overrides',400,{classDate:'2032-02-02',status:'CANCELLED'});
+    } finally {
+      await api(admin,'schedule/'+semesterScheduleId,204,{},'DELETE');
+    }
+    const exam={...mark,assessment:'QA-C10',category:'EXAM',weight:3,maxScore:50,score:50};
+    await api(t,fall.path+'/grades',400,{...exam,score:51},'PUT');
+    await api(t,fall.path+'/grades',200,exam,'PUT');
+    await api(t,'offerings/gpa',403);
+    const gpa=await (await api(s,'offerings/gpa')).json();
+    const fallId=(await autumn.json()).id;
+    const result=gpa.semesters.find(x=>x.semesterId===fallId);
+    assert.equal(result.gpa,4);
+    assert.equal(result.credits,3);
+    const history=await (await api(s,fall.path+'/history')).json();
+    assert(history.some(x=>x.category==='EXAM' && x.weight===3 && x.maxScore===50));
+    assert(history.filter(x=>x.assessment===mark.assessment).length>=2);
+    async function upload(actor,path,multipart,expected) {
+      const csrf=await (await api(actor,'auth/csrf')).json();
+      const response=await actor.request.post(base+'/api/'+path,{
+        headers:{[csrf.headerName]:csrf.token},multipart
+      });
+      assert.equal(response.status(),expected,path+' returned '+response.status());
+      if(expected===201) return (await response.json()).id;
+    }
+    const draft={offeringId:String(fall.id),title:'QA-C11 '+fall.id,published:'false',
+      maxScore:'20',allowResubmission:'false',dueAt:'2031-12-01T12:00:00Z'};
+    await upload(s,'assignments',draft,403);
+    const assignmentId=await upload(t,'assignments',draft,201);
+    const assignmentPath='assignments/'+assignmentId;
+    const myAssignment=async()=>(await (await api(s,'assignments')).json()).find(x=>x.id===assignmentId);
+    assert.equal(await myAssignment(),undefined);
+    await api(s,assignmentPath+'/publish',403,{},'PUT');
+    await api(t,assignmentPath+'/publish',200,{},'PUT');
+    assert.equal((await myAssignment()).offeringId,fall.id);
+    const answer={file:{name:'answer.txt',mimeType:'text/plain',buffer:Buffer.from('Synthetic answer')}};
+    const submissionId=await upload(s,assignmentPath+'/submit',answer,201);
+    await upload(s,assignmentPath+'/submit',answer,409);
+    const submissionPath='assignments/submissions/'+submissionId;
+    assert.equal(await (await api(t,submissionPath+'/file')).text(),'Synthetic answer');
+    await api(s,submissionPath+'/grade',403,{score:18},'PUT');
+    await api(t,submissionPath+'/grade',400,{score:21},'PUT');
+    await api(t,submissionPath+'/grade',200,{score:18,comment:'QA feedback'},'PUT');
+    const submitted=await myAssignment();
+    assert.equal(submitted.score,18);
+    assert.equal(submitted.teacherComment,'QA feedback');
+    console.log('PASS term schedule, weighted GPA, history, draft, publish, submission and feedback');
     await admin.press('[data-page=people]','Enter');
     await admin.waitForSelector('[data-recovery]');
     assert(await admin.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
@@ -286,6 +343,23 @@ async function main() {
     assert(audit.some(a=>a.action==='STUDENT_CREATED' && a.objectId===id));
     const user=await page();
     await api(user,'auth/login',200,{username,password:temporaryPassword});
+    const payment={receipt:'QA-'+crypto.randomUUID(),paidOn:'2025-01-15',amount:40.25};
+    await api(s,'students/'+id+'/payments',403);
+    await api(user,'students/'+id+'/payments',403,payment);
+    await api(admin,'students/'+id+'/payments',201,payment);
+    await api(admin,'students/'+id+'/payments',409,payment);
+    const ledger=await (await api(user,'students/'+id+'/payments')).json();
+    assert.equal(ledger.length,1);
+    assert.equal(ledger[0].paid,40.25);
+    assert.equal(ledger[0].opening,0);
+    await api(t,'admin/structure',403);
+    const structure='admin/structure/';
+    const tag='QA '+crypto.randomUUID();
+    const facultyId=(await (await api(admin,structure+'faculties',201,{name:tag})).json()).id;
+    const departmentId=(await (await api(admin,structure+'departments',201,{name:tag,facultyId})).json()).id;
+    const programId=(await (await api(admin,structure+'programs',201,{name:tag,departmentId})).json()).id;
+    await api(admin,structure+'groups/'+groupId,200,{programId},'PUT');
+    console.log('PASS payment deduplication and organization hierarchy');
     const path='admin/students/'+id;
     for(const enabled of [false,true]) await api(admin,path+'/enabled',200,{enabled},'PATCH');
     await api(user,'auth/me',401);

@@ -26,7 +26,11 @@ GRANT USAGE ON SEQUENCE lesson_sessions_id_seq TO :"runtime";
 GRANT UPDATE (capacity) ON course_offerings TO :"runtime";
 GRANT SELECT, INSERT ON faculties, departments, academic_programs,
     offering_enrollments, offering_grades TO :"runtime";
-GRANT UPDATE (score, graded_at) ON offering_grades TO :"runtime";
+GRANT UPDATE (score, graded_at, category, weight, max_score) ON offering_grades TO :"runtime";
 GRANT USAGE ON SEQUENCE course_offerings_id_seq, faculties_id_seq, departments_id_seq,
     academic_programs_id_seq, offering_enrollments_id_seq, offering_grades_id_seq TO :"runtime";
+GRANT SELECT ON assignment_recipients TO :"runtime";
+GRANT UPDATE ON assignments TO :"runtime";
+GRANT SELECT, INSERT ON contract_payments TO :"runtime";
+GRANT USAGE ON SEQUENCE contract_payments_id_seq TO :"runtime";
 COMMIT;
