@@ -243,6 +243,18 @@ async function main() {
         assert.equal((await events('2032-02-02')).length,0);
       }
       await api(admin,'schedule/'+semesterScheduleId+'/overrides',400,{classDate:'2032-02-02',status:'CANCELLED'});
+      const substitution=(await (await api(admin,'teachers')).json()).find(x=>x.id!==teacher.personId);
+      await api(admin,'schedule/'+semesterScheduleId+'/overrides',200,{
+        classDate:'2031-10-06',targetDate:'2031-10-14',substituteTeacherId:substitution.id,
+        status:'MOVED',startsAt:'20:00',endsAt:'20:45',room:pattern.room
+      });
+      const original=(await (await api(s,'schedule/week?from=2031-10-06')).json());
+      assert(!original.some(x=>x.scheduleId===semesterScheduleId));
+      const moved=(await (await api(s,'schedule/week?from=2031-10-14')).json())
+        .find(x=>x.scheduleId===semesterScheduleId && x.originalDate==='2031-10-06');
+      assert.equal(moved.date,'2031-10-14');
+      assert.equal(moved.originalDate,'2031-10-06');
+      assert.equal(moved.substituteTeacherId,substitution.id);
     } finally {
       await api(admin,'schedule/'+semesterScheduleId,204,{},'DELETE');
     }
@@ -288,6 +300,18 @@ async function main() {
     assert.equal(submitted.score,18);
     assert.equal(submitted.teacherComment,'QA feedback');
     console.log('PASS term schedule, weighted GPA, history, draft, publish, submission and feedback');
+    const reviewPath='admin/history/students/'+student.personId;
+    await api(s,reviewPath,403);
+    const beforeMapping=await (await api(admin,reviewPath)).json();
+    const legacy=beforeMapping.grades.find(x=>x.courseId===course.id && x.mappedEnrollmentId==null);
+    assert(legacy,'The demo student needs a legacy grade in the selected course');
+    const mapping={gradeId:legacy.id,enrollmentId:fall.enrollmentId,studentId:student.personId,
+      courseId:legacy.courseId,assessment:legacy.assessment,score:legacy.score,gradedAt:legacy.gradedAt};
+    await api(admin,'admin/history/confirm',400,{...mapping,confirmed:false});
+    await api(admin,'admin/history/confirm',201,{...mapping,confirmed:true});
+    const afterMapping=await (await api(admin,reviewPath)).json();
+    assert.equal(afterMapping.grades.find(x=>x.id===legacy.id).mappedEnrollmentId,fall.enrollmentId);
+    assert.equal(afterMapping.grades.length,beforeMapping.grades.length);
     await admin.press('[data-page=people]','Enter');
     await admin.waitForSelector('[data-recovery]');
     assert(await admin.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
