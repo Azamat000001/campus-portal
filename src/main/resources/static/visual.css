@@ -1,0 +1,135 @@
+/* Premium Academic layer. Shared primitives and colors live in styles.css. */
+:root {
+  --rhythm: clamp(14px, 1.7vw, 24px);
+  --feature-radius: 24px;
+  --title-stack: "Segoe UI", system-ui, sans-serif;
+  --feature-gradient: linear-gradient(125deg, var(--banner), var(--banner-end));
+}
+body { line-height: 1.6; }
+h1, h2, h3, .panel-title { font-family: var(--title-stack); }
+a { text-underline-offset: .2em; }
+:where(button, a, input, select, summary) { scroll-margin: 12px; }
+button, .about-button, .nav-item, .input { transition: border-color .16s ease, box-shadow .16s ease; }
+
+.login-screen {
+  width: min(1280px, 100%);
+  margin-inline: auto;
+  grid-template-columns: minmax(0, 1.28fr) minmax(0, 1fr);
+  align-content: center;
+  gap: clamp(22px, 4vw, 64px);
+  padding: 66px clamp(24px, 5vw, 64px) 48px;
+  min-height: 100dvh;
+}
+.login-visual { position: relative; margin: 0; width: 100%; align-self: stretch; min-height: 570px; overflow: hidden; border-radius: var(--feature-radius); background: var(--banner); box-shadow: var(--elevation); }
+.login-visual img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+.login-visual figcaption { position: absolute; inset: auto 0 0; padding: 80px clamp(18px, 4vw, 44px) 26px; background: linear-gradient(transparent, #142538 67%); color: #fff; display: grid; gap: 8px; }
+.login-visual figcaption strong { color: inherit; font: 400 clamp(2rem, 4vw, 4rem)/.99 Georgia,serif; letter-spacing: -.045em; }
+.login-visual figcaption :where(span,small) { font-size: .78rem; }
+.login-visual figcaption span { letter-spacing: .12em; font-weight: 700; }
+.login-card { width: min(100%, 468px); border-radius: var(--feature-radius); box-shadow: var(--elevation); padding: clamp(22px, 3.6vw, 47px); }
+.login-card h1 { font-size: clamp(26px, 3.2vw, 42px); line-height: 1.08; letter-spacing: -.045em; }
+.login-brand { margin-bottom: 22px; }
+.login-card .eyebrow { font-size: .73rem; letter-spacing: .14em; }
+.login-card a { font-weight: 650; }
+body > #themeMode { z-index: 2; }
+body:has(.login-screen:not([style*="none"])) { background: radial-gradient(ellipse at 18% 10%,var(--secondary),transparent 60%),var(--bg); }
+
+.sidebar { border-right-color: var(--line); gap: 3px; }
+.sidebar .brand { margin-bottom: 24px; }
+.nav-item { border-radius: 11px; }
+.nav-item.active { background: var(--secondary); box-shadow: inset 3px 0 var(--primary); }
+.sidebar .help-card { background: var(--feature-gradient); border: 1px solid var(--line); }
+.topbar { min-height: 67px; box-shadow: 0 2px 10px color-mix(in srgb,var(--ink) 4%,transparent); }
+.top-actions #themeMode { border-radius: 10px; min-height: 40px; }
+.content { padding-top: var(--rhythm); }
+.welcome {
+  isolation: isolate; position: relative; overflow: hidden;
+  display: flex; justify-content: space-between; align-items: start;
+  gap: 12px; margin-bottom: var(--rhythm);
+  padding: clamp(19px,3.3vw,45px); border-radius: var(--feature-radius);
+  background: var(--feature-gradient); border: 1px solid var(--line);
+}
+.welcome::after {
+  content: ""; position: absolute; z-index: -1; width: min(55%,460px); aspect-ratio: 1;
+  inset: -60% -8% auto auto; border-radius: 50%;
+  background: repeating-radial-gradient(circle, transparent 0 14px, color-mix(in srgb,var(--teal) 17%,transparent) 15px 16px);
+  mask-image: linear-gradient(125deg,transparent,#000);
+}
+.welcome h1 { font-size: clamp(24px, 3.25vw, 48px); line-height: 1.09; letter-spacing: -.043em; margin-block: .45rem .65rem; }
+.welcome .eyebrow { color: var(--muted); font-size: .75rem; letter-spacing: .1em; }
+.welcome p { color: var(--ink); }
+.welcome-role { align-self: start; flex: none; padding: .34rem .75rem; border: 1px solid var(--control); border-radius: 999px; font-size: .8rem; font-weight: 650; background: var(--surface); color: var(--ink); }
+.welcome-role:empty { display:none; }
+
+#view[data-page="overview"] :is(.grid,.admin-cards) {
+  grid-template-columns: repeat(14,minmax(0,1fr)); gap: var(--rhythm); margin-bottom: 0;
+}
+#view[data-page="overview"] :is(.grid,.admin-cards) > .stat { grid-column: span 3; }
+#view[data-page="overview"] :is(.grid,.admin-cards) > .stat:first-child {
+  grid-column: span 5; background: var(--feature-gradient); border-color: var(--line);
+}
+#view[data-page="overview"] .layout { gap: var(--rhythm); margin-top: var(--rhythm); grid-template-columns: minmax(0, 1.48fr) minmax(0, 1fr); }
+#view[data-page="overview"] .layout:last-child { grid-template-columns: minmax(0, 1.13fr) minmax(0, 1fr); }
+#view[data-page="overview"] > :is(.grid,.admin-cards,.layout) { animation: reveal-surface .24s ease-out both; }
+@keyframes reveal-surface { from {opacity:.88; transform: translateY(5px)} to {opacity:1; transform:translateY(0)} }
+.stat-value { font-size: clamp(24px, 2.85vw, 40px); font-weight: 740; line-height: 1.12; letter-spacing: -.055em; }
+.stat-head { color: var(--ink); font-weight: 650; }
+.stat-icon { width: 37px; height: 37px; border-radius: 13px; background: var(--secondary); }
+.metric-progress { margin-top: 12px; }
+.metric-progress progress, .section-capacity { height: 6px; margin: 0; display: block; }
+.panel, .card { border-radius: 18px; }
+.panel-title { font-size: clamp(1.1rem,1.5vw,1.35rem); font-weight: 710; letter-spacing: -.026em; }
+.session time { background: var(--secondary); border: 0; border-radius: 9px; padding: .4rem .55rem; color: var(--ink); }
+.schedule-row { border-top: 0; background: var(--bg); padding: 12px; margin-block: 6px; border-radius: 12px; }
+.schedule-row .bar { border-radius: 999px; }
+.schedule-row .room { font-weight: 650; }
+#view[data-page="schedule"] h4 { margin: 20px 0 8px; color: var(--primary); letter-spacing: .015em; }
+.table { border-collapse: separate; border-spacing: 0; }
+.table th { background: var(--secondary); font-size: .78rem; letter-spacing: .025em; }
+.table th:first-child { border-start-start-radius: 9px; }
+.table th:last-child { border-start-end-radius: 9px; }
+.table tbody tr:nth-child(even) { background: color-mix(in srgb,var(--bg) 70%,var(--surface)); }
+.table tbody tr:hover { background: var(--secondary); }
+.course-card { border-top: 3px solid var(--steel); }
+.support-panel { border-radius: 23px; box-shadow: var(--elevation); }
+.support-panel header { background: var(--feature-gradient); border-bottom: 1px solid var(--line); padding-inline: 16px; }
+.support-panel header b { font-size: 1.15rem; letter-spacing: -.025em; }
+.chat-controls { border-top: 1px solid var(--line); background: var(--bg); }
+.chat-messages { background: var(--surface); }
+
+.about-page .about-hero { position: relative; isolation: isolate; }
+.about-page .about-hero::before {
+  content: ""; position: absolute; z-index: -1; inset: 2rem 0;
+  background: radial-gradient(ellipse at 5% 48%,var(--banner),transparent 56%);
+  mask-image: linear-gradient(90deg,transparent,#000 12%,#000 78%,transparent);
+}
+.about-page .about-hero-media img { box-shadow: var(--elevation); }
+.about-page .about-pair article:first-child, .about-page .about-grid article:first-child { background: var(--feature-gradient); }
+.about-page h1, .about-page h2 { font-family: Georgia, "Times New Roman", serif; }
+
+@media (max-width: 1180px) {
+  #view[data-page="overview"] :is(.grid,.admin-cards) > .stat:nth-child(n) { grid-column: span 7; }
+}
+@media (max-width: 940px) {
+  .login-screen { grid-template-columns: minmax(0,1fr); gap: 18px; padding-top: 72px; }
+  .login-card { grid-row: 1; }
+  .login-visual { min-height: 0; aspect-ratio: 1.6; width: min(100%,468px); }
+  .login-visual figcaption { padding-top: 42px; }
+}
+@media (max-width: 680px) {
+  #view[data-page="overview"] .layout:nth-child(n) { grid-template-columns: minmax(0,1fr); }
+  #view[data-page="overview"] :is(.grid,.admin-cards) > .stat:first-child { grid-column: span 14; }
+  #view[data-page="overview"] :is(.grid,.admin-cards) > .stat:last-child { grid-column: span 14; }
+  .welcome { flex-direction: column-reverse; }
+  .welcome h1 { font-size: clamp(24px, 7vw, 34px); }
+  .stat-head { flex-wrap: wrap-reverse; }
+  .stat-head .stat-icon { width: 31px; height: 31px; }
+  .login-visual figcaption strong { font-size: 1.72rem; }
+}
+@media (max-width: 360px) {
+  #view[data-page="overview"] :is(.grid,.admin-cards) > .stat:nth-child(n) { grid-column: span 14; }
+}
+@media (prefers-reduced-motion: reduce) {
+  #view[data-page="overview"] > :is(.grid,.admin-cards,.layout) { animation: none; }
+  button, .about-button, .nav-item, .input { transition: none; }
+}

@@ -3,10 +3,14 @@
 <head>
   <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
   <title>Campus — учебный портал</title><link rel="stylesheet" href="/styles.css">
-<link rel="stylesheet" href="/portal.css"><script src="/theme.js"></script></head>
+<link rel="stylesheet" href="/portal.css"><link rel="stylesheet" href="/visual.css"><script src="/theme.js"></script></head>
 <body>
 <select id="themeMode" aria-label="Тема оформления"><option value="system">Системная</option><option value="light">Светлая</option><option value="dark">Тёмная</option></select>
 <section id="login-screen" class="login-screen">
+  <figure class="login-visual">
+    <img src="/about-campus.webp" width="1536" height="1024" alt="" fetchpriority="high">
+    <figcaption><span>ALA HORIZON UNIVERSITY</span><strong>Университет<br>в одном кабинете</strong><small>Визуализация вымышленного кампуса</small></figcaption>
+  </figure>
   <div class="login-card">
     <div class="brand login-brand"><span class="brand-mark"><svg width="23" height="23" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="M2 9l10-5 10 5-10 5zM6 11v6q6 5 12 0v-6M22 9v8"/></svg></span><span>campus<span class="brand-dot">.</span></span></div>
     <div class="eyebrow">УЧЕБНЫЙ ПОРТАЛ</div><h1>С возвращением</h1>
@@ -56,7 +60,7 @@
     </div>
   </aside>
   <main class="main"><header class="topbar"><div class="crumb">Кабинет <span>/</span> <b id="pageTitle">Обзор</b></div><div class="top-actions"><button class="icon-button" data-page="notifications" title="Уведомления">♧<i></i><span id="topUnread" class="top-counter"></span></button><details id="accountMenu"><summary class="avatar small" id="topAvatar" aria-label="Мой аккаунт">--</summary><div class="card"><b id="accountName"></b><small id="accountLogin"></small><button class="btn" id="accountExit">Выйти из аккаунта</button></div></details></div></header>
-    <div class="content"><section class="welcome"><div><div class="eyebrow" id="welcomeDate"></div><h1 id="welcomeGreeting">Добро пожаловать <span>✦</span></h1><p>Вот что происходит в твоей учебе сегодня.</p></div></section><section id="view" aria-live="polite"></section><footer><span>© 2026 Campus Portal</span><a href="/about" lang="en">About Us</a></footer></div>
+    <div class="content"><section class="welcome"><div class="welcome-copy"><div class="eyebrow" id="welcomeDate"></div><h1 id="welcomeGreeting">Добро пожаловать <span>✦</span></h1><p>Ваши учебные дела в одном месте.</p></div><span class="welcome-role" id="welcomeRole"></span></section><section id="view" aria-live="polite"></section><footer><span>© 2026 Campus Portal</span><a href="/about" lang="en">About Us</a></footer></div>
   </main>
 </div>
 <div id="toast" role="status" class="toast"></div>

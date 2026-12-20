@@ -1,15 +1,15 @@
 /* Theme is resolved before first paint by the page. */
 :root {
   color-scheme: light;
-  --bg: #f5f7f9;
+  --bg: #f4f6f9;
   --surface: #fff;
-  --secondary: #e6edf2;
-  --ink: #344454;
-  --muted: #596b7d;
-  --primary: #466586;
+  --secondary: #e1e9f2;
+  --ink: #24354a;
+  --muted: #4b6077;
+  --primary: #365f89;
   --on-primary: #fff;
   --line: #d9e1e8;
-  --control: #788a9b;
+  --control: #657d95;
   --hover: #364f6a;
   --focus: #1d608e;
   --success: #30685d;
@@ -18,19 +18,25 @@
   --shadow: 0 3px 12px #273e5510;
   --radius: 16px;
   --font: system-ui, "Segoe UI", sans-serif;
+  --steel: #7894b2;
+  --ocean: #426b96;
+  --teal: #70a4a8;
+  --banner: #e2ecf7;
+  --banner-end: #e6f1ef;
+  --elevation: 0 16px 44px #24354a14;
   --rail: 270px;
   --gutter: clamp(20px, 3vw, 52px);
 }
 html[data-theme="dark"] {
   color-scheme: dark;
-  --bg: #1c242e;
-  --surface: #27333f;
-  --secondary: #2e3b48;
+  --bg: #172332;
+  --surface: #223245;
+  --secondary: #2b4056;
   --ink: #dce5ed;
-  --muted: #a3b4c4;
-  --primary: #8ea9c0;
+  --muted: #b4c6d8;
+  --primary: #a5c8eb;
   --on-primary: #14212e;
-  --line: #415161;
+  --line: #40566c;
   --control: #7c92a7;
   --hover: #b2c9db;
   --focus: #addaff;
@@ -38,6 +44,9 @@ html[data-theme="dark"] {
   --danger: #ffacb7;
   --warning: #f0c38d;
   --shadow: 0 4px 18px #0002;
+  --banner: #263d56;
+  --banner-end: #27454c;
+  --elevation: 0 16px 44px #0004;
 }
 :root {
   --green: var(--primary);
