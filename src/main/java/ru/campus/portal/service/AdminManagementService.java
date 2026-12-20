@@ -24,7 +24,10 @@ public class AdminManagementService {
         return Map.of("id",id,"login",login,"temporaryPassword",initial);
     }
     @Transactional public void updateStudent(long id,StudentInput input,PortalUserDetails actor){
-        Map<String,Object> before=studentRow(id),group=group(input.groupId());int number;
+        Map<String,Object> before=studentRow(id);
+        if (input.contractPaid().compareTo((java.math.BigDecimal)before.get("contract_paid"))!=0)
+            throw new ResponseStatusException(HttpStatus.CONFLICT,"Внесите оплату через журнал платежей");
+        Map<String,Object> group=group(input.groupId());int number;
         if(Objects.equals(((Number)before.get("student_group_id")).longValue(),input.groupId()))number=((Number)before.get("student_number")).intValue();else number=nextStudentNumber(input.groupId());
         db.update("UPDATE students SET full_name=?,group_name=?,email=?,contract_total=?,contract_paid=?,admission_year=?,group_number=?,student_number=?,student_group_id=? WHERE id=?",input.fullName().trim(),group.get("group_name"),input.email().trim().toLowerCase(Locale.ROOT),input.contractTotal(),input.contractPaid(),group.get("admission_year"),group.get("group_number"),number,input.groupId(),id);
         String newLogin=login(group,number);db.update("UPDATE user_accounts SET username=? WHERE student_id=?",newLogin,id);
@@ -50,7 +53,7 @@ public class AdminManagementService {
     private void setEnabled(String column,long id,boolean enabled,PortalUserDetails actor,String type){if(!List.of("student_id","teacher_id").contains(column))throw new IllegalArgumentException("Invalid account relation");List<Map<String,Object>> rows=db.queryForList("SELECT enabled FROM user_accounts WHERE "+column+"=? FOR UPDATE",id);if(rows.isEmpty())throw new ResponseStatusException(HttpStatus.NOT_FOUND,"Учётная запись не найдена");boolean old=(Boolean)rows.get(0).get("enabled");db.update("UPDATE user_accounts SET enabled=? WHERE "+column+"=?",enabled,id);audit.record(actor,enabled?type+"_UNBLOCKED":type+"_BLOCKED",type,id,Map.of("enabled",old),Map.of("enabled",enabled));}
     private Map<String,Object> group(long id){List<Map<String,Object>> rows=db.queryForList("SELECT * FROM student_groups WHERE id=? FOR UPDATE",id);if(rows.isEmpty())throw new ResponseStatusException(HttpStatus.NOT_FOUND,"Группа не найдена");return rows.get(0);}
     private Map<String,Object> group(String name){List<Map<String,Object>> rows=db.queryForList("SELECT * FROM student_groups WHERE group_name=?",name);if(rows.isEmpty())throw new ResponseStatusException(HttpStatus.NOT_FOUND,"Группа не найдена");return rows.get(0);}
-    private Map<String,Object> studentRow(long id){List<Map<String,Object>> rows=db.queryForList("SELECT * FROM students WHERE id=?",id);if(rows.isEmpty())throw new ResponseStatusException(HttpStatus.NOT_FOUND,"Студент не найден");return rows.get(0);}
+    private Map<String,Object> studentRow(long id){List<Map<String,Object>> rows=db.queryForList("SELECT * FROM students WHERE id=? FOR UPDATE",id);if(rows.isEmpty())throw new ResponseStatusException(HttpStatus.NOT_FOUND,"Студент не найден");return rows.get(0);}
     private Map<String,Object> teacherRow(long id){List<Map<String,Object>> rows=db.queryForList("SELECT * FROM teachers WHERE id=?",id);if(rows.isEmpty())throw new ResponseStatusException(HttpStatus.NOT_FOUND,"Преподаватель не найден");return rows.get(0);}
     private int nextStudentNumber(long groupId){Integer n=db.queryForObject("SELECT COALESCE(max(student_number),0)+1 FROM students WHERE student_group_id=?",Integer.class,groupId);if(n==null||n>99)throw new ResponseStatusException(HttpStatus.CONFLICT,"В группе закончились двухзначные номера студентов");return n;}
     private String login(Map<String,Object> group,int number){return String.format(Locale.ROOT,"%02d%02d%02d",((Number)group.get("admission_year")).intValue(),((Number)group.get("group_number")).intValue(),number);}
