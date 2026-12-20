@@ -38,7 +38,7 @@ $env:CAMPUS_DEMO_DB_PASSWORD = [System.Net.NetworkCredential]::new("", (Read-Hos
 ./run-demo.ps1 -Stop
 ```
 
-Open http://127.0.0.1:8080. The script uses the demo profile and the dedicated demo database on localhost:5432. Use `./run-demo.ps1 -Background` to restart. Demo accounts are documented in [release QA](docs/QA_RELEASE.md) and are for local demonstration only.
+Open http://127.0.0.1:8080. The script uses the demo profile and the dedicated demo database on localhost:5432. Use `./run-demo.ps1 -Background` to restart. Demo accounts are for local demonstration only.
 
 Alternatively, set `DB_PASSWORD` securely in the environment or in an untracked `.env` file and run `docker compose up --build`. Compose starts its own PostgreSQL container and binds ports to loopback. Check that ports 5432 and 8080 are free. Stop it with `docker compose down`. The database volume persists until explicitly removed.
 
