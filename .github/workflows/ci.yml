@@ -11,7 +11,7 @@ jobs:
         env:
           POSTGRES_PASSWORD: ci-local-only
         ports:
-          - 5432:5432
+          - 5433:5432
         options: >-
           --health-cmd "pg_isready -U postgres"
           --health-interval 5s --health-timeout 5s --health-retries 20
@@ -44,22 +44,23 @@ jobs:
       - name: Prepare isolated integration databases
         env:
           PGPASSWORD: ci-local-only
+          PGPORT: '5433'
         run: bash scripts/prepare-ci-databases.sh
       - name: Verify with all PostgreSQL integration profiles
         env:
-          CORE_TEST_DB_URL: jdbc:postgresql://127.0.0.1:5432/campus_portal_core_test
+          CORE_TEST_DB_URL: jdbc:postgresql://127.0.0.1:5433/campus_portal_core_test
           CORE_TEST_DB_USERNAME: postgres
           CORE_TEST_DB_PASSWORD: ci-local-only
-          SCHEDULE_TEST_DB_URL: jdbc:postgresql://127.0.0.1:5432/campus_portal_schedule_test
+          SCHEDULE_TEST_DB_URL: jdbc:postgresql://127.0.0.1:5433/campus_portal_schedule_test
           SCHEDULE_TEST_DB_USERNAME: postgres
           SCHEDULE_TEST_DB_PASSWORD: ci-local-only
-          ACADEMIC_TEST_DB_URL: jdbc:postgresql://127.0.0.1:5432/campus_portal_academic_test
+          ACADEMIC_TEST_DB_URL: jdbc:postgresql://127.0.0.1:5433/campus_portal_academic_test
           ACADEMIC_TEST_DB_USERNAME: postgres
           ACADEMIC_TEST_DB_PASSWORD: ci-local-only
-          ACCOUNT_TEST_DB_URL: jdbc:postgresql://127.0.0.1:5432/campus_portal_account_test
+          ACCOUNT_TEST_DB_URL: jdbc:postgresql://127.0.0.1:5433/campus_portal_account_test
           ACCOUNT_TEST_DB_USERNAME: postgres
           ACCOUNT_TEST_DB_PASSWORD: ci-local-only
-          ADMIN_REPORT_TEST_URL: jdbc:postgresql://127.0.0.1:5432/campus_portal_admin_test
+          ADMIN_REPORT_TEST_URL: jdbc:postgresql://127.0.0.1:5433/campus_portal_admin_test
           ADMIN_REPORT_TEST_USER: postgres
           ADMIN_REPORT_TEST_PASSWORD: ci-local-only
         shell: bash
