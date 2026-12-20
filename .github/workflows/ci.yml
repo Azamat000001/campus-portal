@@ -12,8 +12,15 @@ jobs:
           distribution: temurin
           java-version: '17'
           cache: maven
-      - run: mvn -B -ntp verify
-      - run: node --check src/main/resources/static/app.js
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Check browser and test JavaScript
+        shell: bash
+        run: |
+          find src/main/resources/static scripts -type f \( -name '*.js' -o -name '*.cjs' -o -name '*.mjs' \) -print0 | xargs -0 -r -n1 node --check
+      - name: Verify with Maven Wrapper
+        run: sh ./mvnw -B -ntp verify
       - run: docker compose config --quiet
         env:
           DB_PASSWORD: ci-config-only
