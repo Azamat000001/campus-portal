@@ -14,7 +14,7 @@ import static org.mockito.Mockito.*;
 class OfferingServiceTest {
     private final JdbcTemplate db = mock(JdbcTemplate.class);
     private final AuditService audit = mock(AuditService.class);
-    private final OfferingService service = new OfferingService(db,audit);
+    private final OfferingService service = new OfferingService(new ru.campus.portal.repository.JdbcOfferingRepository(db),audit);
     private final OfferingService.Enrollment student = new OfferingService.Enrollment(14);
     private final OfferingService.Mark mark = new OfferingService.Mark(10,"Exam",BigDecimal.ZERO);
 

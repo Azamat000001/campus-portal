@@ -13,7 +13,7 @@ import static org.mockito.Mockito.*;
 class AssignmentScopeTest {
     private final JdbcTemplate db=mock(JdbcTemplate.class);
     private final SafeUploadService files=mock(SafeUploadService.class);
-    private final AssignmentService service=new AssignmentService(db,files,null,null);
+    private final AssignmentService service=new AssignmentService(new ru.campus.portal.repository.JdbcAssignmentRepository(db),files,null,null);
 
     @Test void rejectsAmbiguousCourseAndOfferingBeforeStorage(){
         var actor=new PortalUserDetails(2,"teacher","x","TEACHER",5,"T","",true);

@@ -5,18 +5,18 @@ import java.math.RoundingMode;
 import java.util.*;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.HttpStatus;
-import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Service;
+import ru.campus.portal.repository.GpaRepository;
 import org.springframework.web.server.ResponseStatusException;
 import ru.campus.portal.model.PortalUserDetails;
 
 @Service
 public class GpaService {
-    private final JdbcTemplate db;
+    private final GpaRepository repository;
     private final NavigableMap<BigDecimal,BigDecimal> scale = new TreeMap<>();
 
-    public GpaService(JdbcTemplate db, @Value("${campus.gpa.scale:0=0,60=1,70=2,80=3,90=4}") String config) {
-        this.db = db;
+    public GpaService(GpaRepository repository, @Value("${campus.gpa.scale:0=0,60=1,70=2,80=3,90=4}") String config) {
+        this.repository = repository;
         for (String entry : config.split(",", -1)) {
             String[] pair = entry.split("=", -1);
             if (pair.length != 2) throw new IllegalArgumentException("Invalid GPA scale");
@@ -35,22 +35,13 @@ public class GpaService {
         }
     }
 
-    record Attempt(long semesterId,String semester,long courseId,int credits,BigDecimal percent) {}
+    public record Attempt(long semesterId,String semester,long courseId,int credits,BigDecimal percent) {}
     public record Term(long semesterId,String semester,BigDecimal gpa,long credits) {}
     public record Result(BigDecimal cumulativeGpa,long credits,List<Term> semesters) {}
 
     public Result mine(PortalUserDetails user) {
         if (user == null || !"STUDENT".equals(user.role())) throw new ResponseStatusException(HttpStatus.FORBIDDEN);
-        return calculate(db.query("""
-            SELECT s.id,s.name,o.course_id,o.credits,
-                   SUM(g.score*100*g.weight/g.max_score)/SUM(g.weight)
-              FROM offering_enrollments e JOIN offering_grades g ON g.enrollment_id=e.id
-              JOIN course_offerings o ON o.id=e.offering_id JOIN semesters s ON s.id=o.semester_id
-             WHERE e.student_id=?
-             GROUP BY s.id,o.id,e.id
-             ORDER BY s.ends_on DESC,s.id DESC,e.enrolled_at DESC,e.id DESC
-            """,(rs,i)->new Attempt(rs.getLong(1),rs.getString(2),rs.getLong(3),rs.getInt(4),
-                    rs.getBigDecimal(5)),user.personId()));
+        return calculate(repository.attempts(user.personId()));
     }
 
     Result calculate(List<Attempt> newestFirst) {

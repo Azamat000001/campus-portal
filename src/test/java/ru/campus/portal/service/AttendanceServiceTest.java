@@ -12,7 +12,7 @@ import static org.mockito.Mockito.*;
 
 class AttendanceServiceTest {
     private final JdbcTemplate db = mock(JdbcTemplate.class);
-    private final AttendanceService service = new AttendanceService(db, null, null);
+    private final AttendanceService service = new AttendanceService(new ru.campus.portal.repository.JdbcAttendanceRepository(db), null, null);
     private final AttendanceService.Entry mark = new AttendanceService.Entry(1, "PRESENT", "");
     private final LocalDate monday = LocalDate.of(2025, 1, 6);
     private final PortalUserDetails teacher = new PortalUserDetails(4,"t","x","TEACHER",2,"T","",true);

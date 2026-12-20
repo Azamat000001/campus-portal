@@ -14,7 +14,7 @@ class RecoveryServiceTest {
     final JdbcTemplate db = mock(JdbcTemplate.class);
     final PasswordEncoder passwords = mock(PasswordEncoder.class);
     final AuditService audit = mock(AuditService.class);
-    final RecoveryService service = new RecoveryService(db, passwords, audit);
+    final RecoveryService service = new RecoveryService(new ru.campus.portal.repository.JdbcRecoveryRepository(db), passwords, audit);
 
     @Test void studentCannotIssue() {
         var student = new PortalUserDetails(1,"student","x","STUDENT",1,"Student",null,true);

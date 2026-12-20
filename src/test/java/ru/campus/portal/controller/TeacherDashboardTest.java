@@ -32,7 +32,7 @@ class TeacherDashboardTest {
         var db = mock(JdbcTemplate.class);
         var notices = mock(NotificationService.class);
         var schedule = mock(ScheduleService.class);
-        var controller = new DashboardController(new DashboardService(db, null, notices, schedule));
+        var controller = new DashboardController(new DashboardService(new ru.campus.portal.repository.JdbcDashboardRepository(db), null, notices, schedule));
         var teacher = principal("TEACHER");
         List<Map<String,Object>> courses = List.of(Map.of("id", 9, "title", "Math", "enrolled", 3));
         when(db.queryForList(contains("c.teacher_id=?"), eq(17L))).thenReturn(courses);

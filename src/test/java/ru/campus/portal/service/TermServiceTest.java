@@ -14,7 +14,7 @@ import static org.mockito.Mockito.*;
 class TermServiceTest {
     private final JdbcTemplate db = mock(JdbcTemplate.class);
     private final AuditService audit = mock(AuditService.class);
-    private final TermService service = new TermService(db,audit);
+    private final TermService service = new TermService(new ru.campus.portal.repository.JdbcTermRepository(db),audit);
     private final PortalUserDetails admin = new PortalUserDetails(1,"test","x","ADMIN",0,"Test",null,true);
     private final LocalDate start = LocalDate.of(2026,9,1);
     private final LocalDate end = LocalDate.of(2026,12,31);

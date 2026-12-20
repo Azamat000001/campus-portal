@@ -13,7 +13,7 @@ import static org.mockito.Mockito.*;
 class StructureServiceTest {
     private final JdbcTemplate db = mock(JdbcTemplate.class);
     private final AuditService audit = mock(AuditService.class);
-    private final StructureService service = new StructureService(db,audit);
+    private final StructureService service = new StructureService(new ru.campus.portal.repository.JdbcStructureRepository(db),audit);
     private final PortalUserDetails admin = new PortalUserDetails(1,"a","x","ADMIN",0,"Admin",null,true);
 
     @Test void teacherCannotChangeOrListStructure() {

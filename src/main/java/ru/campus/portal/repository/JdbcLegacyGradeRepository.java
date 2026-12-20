@@ -15,6 +15,21 @@ public class JdbcLegacyGradeRepository implements LegacyGradeRepository {
         this.db = db;
     }
 
+    private static final String SNAPSHOT = """
+            SELECT id,score,assessment,graded_at FROM grades
+            WHERE student_id=? AND course_id=? AND assessment=?
+            """;
+
+    @Override
+    public List<java.util.Map<String, Object>> snapshots(long studentId, long courseId, String assessment) {
+        return db.queryForList(SNAPSHOT, studentId, courseId, assessment);
+    }
+
+    @Override
+    public java.util.Map<String, Object> snapshot(long studentId, long courseId, String assessment) {
+        return db.queryForMap(SNAPSHOT, studentId, courseId, assessment);
+    }
+
     @Override
     public List<Grade> grades(long id) {
         return db.query("""

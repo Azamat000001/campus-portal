@@ -13,7 +13,7 @@ import static org.mockito.Mockito.*;
 class LegacyHistoryServiceTest {
     private final JdbcTemplate db = mock(JdbcTemplate.class);
     private final AuditService audit = mock(AuditService.class);
-    private final LegacyHistoryService service = new LegacyHistoryService(db,audit);
+    private final LegacyHistoryService service = new LegacyHistoryService(new ru.campus.portal.repository.JdbcLegacyHistoryRepository(db),audit);
     private final PortalUserDetails admin = actor("ADMIN",true);
     private final LocalDate day = LocalDate.of(2026,4,1);
     private final LegacyHistoryService.Confirmation confirmed = request(true);

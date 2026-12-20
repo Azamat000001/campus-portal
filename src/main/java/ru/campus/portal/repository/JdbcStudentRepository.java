@@ -2,6 +2,7 @@ package ru.campus.portal.repository;
 
 import java.math.BigDecimal;
 import java.util.List;
+import java.util.Map;
 import java.sql.ResultSet;
 import java.sql.SQLException;
 import org.springframework.jdbc.core.JdbcTemplate;
@@ -14,6 +15,10 @@ public class JdbcStudentRepository implements StudentRepository {
 
     public JdbcStudentRepository(JdbcTemplate db) {
         this.db = db;
+    }
+
+    @Override public List<Map<String,Object>> debtorsForReminder() {
+        return db.queryForList("SELECT id,contract_total-contract_paid AS debt FROM students WHERE contract_total>contract_paid");
     }
 
     @Override
