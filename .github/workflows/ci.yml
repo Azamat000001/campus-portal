@@ -21,7 +21,19 @@ jobs:
           find src/main/resources/static scripts -type f \( -name '*.js' -o -name '*.cjs' -o -name '*.mjs' \) -print0 | xargs -0 -r -n1 node --check
       - name: Verify with Maven Wrapper
         run: sh ./mvnw -B -ntp verify
-      - run: docker compose config --quiet
-        env:
-          DB_PASSWORD: ci-config-only
-      - run: docker build -t campus-portal:ci .
+      - name: Build and smoke-test the local demo
+        shell: bash
+        run: |
+          export DB_PASSWORD="$(openssl rand -hex 24)"
+          export COMPOSE_PROJECT_NAME="campus_ci_${GITHUB_RUN_ID}_${GITHUB_RUN_ATTEMPT}"
+          trap 'docker compose down --volumes' EXIT
+          docker compose config --quiet
+          docker compose up --build --detach
+          for attempt in {1..60}; do
+            if curl --silent --fail --max-time 3 http://127.0.0.1:8080/actuator/health | jq -e '.status == "UP"' >/dev/null; then
+              exit 0
+            fi
+            sleep 2
+          done
+          docker compose ps --all
+          exit 1

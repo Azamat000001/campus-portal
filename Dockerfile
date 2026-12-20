@@ -1,8 +1,10 @@
-FROM maven:3.9.9-eclipse-temurin-17 AS build
+FROM eclipse-temurin:17-jdk AS build
 WORKDIR /workspace
-COPY pom.xml .
+COPY pom.xml mvnw ./
+COPY .mvn/wrapper/ .mvn/wrapper/
+RUN sed -i 's/\r$//' mvnw && sh ./mvnw -B -ntp --version
 COPY src ./src
-RUN mvn -B -DskipTests package
+RUN sh ./mvnw -B -ntp verify
 
 FROM eclipse-temurin:17-jre
 WORKDIR /app
