@@ -162,7 +162,7 @@ async function main() {
     await s.setViewportSize({width:390,height:844});
     await s.click('#support-fab');
     await s.click('[data-question="Какие у меня оценки?"]');
-    await s.locator('#chat-messages .chat-source').getByText('Local Assistant').waitFor();
+    await s.locator('#chat-messages .chat-source[data-source=local]').waitFor();
     await s.locator('#chat-send').waitFor();
     const chatUrl = '**/api/support/chat';
     await s.route(chatUrl, route => route.fulfill({json:{

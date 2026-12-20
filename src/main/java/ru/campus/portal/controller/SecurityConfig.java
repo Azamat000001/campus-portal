@@ -48,7 +48,7 @@ public class SecurityConfig {
             .formLogin(c -> c.disable())
             .httpBasic(c -> c.disable())
             .authorizeHttpRequests(a -> a
-                .requestMatchers("/", "/index.html", "/about", "/about.html", "/about.css", "/about-nav.js", "/visual.css", "/about-campus.webp", "/about-learning.webp", "/styles.css", "/portal.css", "/theme.js", "/components.js", "/offerings.js", "/payments.js", "/tasks.js", "/structure.js", "/app.js", "/assistant.js", "/favicon.ico", "/api/auth/**", "/swagger-ui/**", "/swagger-ui.html", "/v3/api-docs/**", "/actuator/health", "/actuator/health/**").permitAll()
+                .requestMatchers("/", "/index.html", "/about", "/about.html", "/about.css", "/about-nav.js", "/translations.js", "/i18n.js", "/i18n-init.js", "/i18n.css", "/visual.css", "/about-campus.webp", "/about-learning.webp", "/styles.css", "/portal.css", "/theme.js", "/components.js", "/offerings.js", "/payments.js", "/tasks.js", "/structure.js", "/app.js", "/assistant.js", "/favicon.ico", "/api/auth/**", "/swagger-ui/**", "/swagger-ui.html", "/v3/api-docs/**", "/actuator/health", "/actuator/health/**").permitAll()
                 .requestMatchers("/actuator/**").hasRole("ADMIN")
                 .requestMatchers("/api/admin/**").hasRole("ADMIN")
                 .requestMatchers(HttpMethod.POST, "/api/courses").hasRole("ADMIN")

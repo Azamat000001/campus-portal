@@ -68,15 +68,15 @@ function renderMarkdown(target, content) {
   }
 }
 
-const fallbackReasons = {
-  DISABLED:'Gemini отключён', MISSING_KEY:'API-ключ не настроен',
-  INVALID_MODEL:'Некорректная модель', AUTHORIZATION:'Ошибка авторизации Gemini',
-  MODEL_UNAVAILABLE:'Модель недоступна', QUOTA:'Квота Gemini исчерпана',
-  TIMEOUT:'Время ожидания истекло', NETWORK:'Ошибка сети',
-  EMPTY_RESPONSE:'Пустой ответ Gemini', PROVIDER_ERROR:'Ошибка сервиса Gemini',
-  NO_CONSENT:'Нет согласия на отправку', PRIVATE_REQUEST:'Запрос обработан локально',
-  LOCAL_BUDGET:'Достигнут дневной лимит'
-};
+const fallbackReasons = () => ({
+  DISABLED:I18n.fragment('Gemini отключён'), MISSING_KEY:I18n.fragment('API-ключ не настроен'),
+  INVALID_MODEL:I18n.fragment('Некорректная модель'), AUTHORIZATION:I18n.fragment('Ошибка авторизации Gemini'),
+  MODEL_UNAVAILABLE:I18n.fragment('Модель недоступна'), QUOTA:I18n.fragment('Квота Gemini исчерпана'),
+  TIMEOUT:I18n.fragment('Время ожидания истекло'), NETWORK:I18n.fragment('Ошибка сети'),
+  EMPTY_RESPONSE:I18n.fragment('Пустой ответ Gemini'), PROVIDER_ERROR:I18n.fragment('Ошибка сервиса Gemini'),
+  NO_CONSENT:I18n.fragment('Нет согласия на отправку'), PRIVATE_REQUEST:I18n.fragment('Запрос обработан локально'),
+  LOCAL_BUDGET:I18n.fragment('Достигнут дневной лимит')
+});
 
 function addChatMessage(text, kind, source, reason) {
   const node = document.createElement('div');
@@ -85,10 +85,12 @@ function addChatMessage(text, kind, source, reason) {
     if (source) {
       const label = document.createElement('small');
       label.className = 'chat-source';
-      label.textContent = source === 'gemini' ? 'Gemini AI'
-        : source === 'fallback' ? 'Fallback Mode' : source === 'blocked' ? 'Gemini AI · ограничение'
-        : source === 'limit' ? 'Лимит запросов' : source === 'error' ? 'Ошибка соединения' : 'Local Assistant';
-      if (source === 'fallback' && fallbackReasons[reason]) label.textContent += ' · ' + fallbackReasons[reason];
+      label.dataset.source=source;
+      if(reason) label.dataset.reason=reason;
+      label.textContent = source === 'gemini' ? I18n.t('Gemini AI')
+        : source === 'fallback' ? I18n.t('Fallback Mode') : source === 'blocked' ? I18n.fragment('Gemini AI · ограничение')
+        : source === 'limit' ? I18n.fragment('Лимит запросов') : source === 'error' ? I18n.fragment('Ошибка соединения') : I18n.t('Local Assistant');
+      if (source === 'fallback' && fallbackReasons()[reason]) label.textContent += ' · ' + fallbackReasons()[reason];
       node.append(label);
     }
     if (source === 'gemini') renderMarkdown(node, text);
@@ -113,12 +115,12 @@ function setChatBusy(busy, status = '') {
 async function askAssistant(text, allowExternal = $('#chat-consent').checked) {
   if (chatBusy || !currentUser || !text.trim() || text.length > 1200) return;
   addChatMessage(text, 'user');
-  setChatBusy(true, 'Готовлю ответ…');
+  setChatBusy(true, I18n.fragment('Готовлю ответ…'));
   try {
     const result = await api('/support/chat', {method:'POST', body:JSON.stringify({message:text,allowExternal})});
     addChatMessage(result.reply, 'assistant', result.source, result.reason);
   } catch {
-    addChatMessage('Не удалось получить ответ. Повторите позже.', 'assistant', 'error');
+    addChatMessage(I18n.fragment('Не удалось получить ответ. Повторите позже.'), 'assistant', 'error');
   } finally { setChatBusy(false); }
 }
 
@@ -130,16 +132,28 @@ $('#chat-form').onsubmit = event => {
   askAssistant(text);
 };
 document.querySelectorAll('[data-question]').forEach(button => {
-  button.onclick = () => askAssistant(button.dataset.question, button.dataset.local ? false : $('#chat-consent').checked);
+  button.onclick = () => askAssistant(I18n.t(button.dataset.question), button.dataset.local ? false : $('#chat-consent').checked);
 });
 $('#chat-clear').onclick = async () => {
   if (chatBusy) return;
-  setChatBusy(true, 'Очищаю диалог…');
+  setChatBusy(true, I18n.fragment('Очищаю диалог…'));
   let status = '';
   try {
     await api('/support/chat', {method:'DELETE'});
     messages.replaceChildren();
-    status = 'Диалог очищен';
-  } catch { status = 'Не удалось очистить диалог. Повторите позже.'; }
+    status = I18n.fragment('Диалог очищен');
+  } catch { status = I18n.fragment('Не удалось очистить диалог. Повторите позже.'); }
   finally { setChatBusy(false, status); chatInput.focus(); }
 };
+
+document.addEventListener('campus:language',()=>{
+  for(const label of messages.querySelectorAll('.chat-source')) {
+    const source=label.dataset.source, reason=label.dataset.reason;
+    label.textContent=source==='gemini'?I18n.t('Gemini AI')
+      :source==='fallback'?I18n.t('Fallback Mode')
+      :source==='blocked'?I18n.t('Gemini AI · ограничение')
+      :source==='limit'?I18n.t('Лимит запросов')
+      :source==='error'?I18n.t('Ошибка соединения'):I18n.t('Local Assistant');
+    if(source==='fallback' && fallbackReasons()[reason]) label.textContent+=' · '+fallbackReasons()[reason];
+  }
+});

@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="en">
+<html lang="ru">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -10,14 +10,14 @@
   <link rel="stylesheet" href="/styles.css">
   <link rel="stylesheet" href="/about.css">
   <link rel="stylesheet" href="/visual.css">
-</head>
+<link rel="stylesheet" href="/i18n.css"><script src="/translations.js"></script><script src="/i18n.js"></script></head>
 <body class="about-page">
   <a class="about-skip" href="#main-content">Skip to content</a>
   <header class="about-header">
     <div class="about-wrap about-header-inner">
       <a class="about-brand" href="/"><span class="about-mark" aria-hidden="true">C</span><span>Campus <strong>Technologies</strong></span></a>
       <nav aria-label="About page"><a href="#story">Our story</a><a href="#university">University</a><a href="#programs">Programs</a></nav>
-      <div class="about-header-actions">
+      <div class="about-header-actions"><div class="language-switcher" data-language-switcher></div>
         <select id="themeMode" aria-label="Color theme"><option value="system">System</option><option value="light">Light</option><option value="dark">Dark</option></select>
         <a class="about-button" href="/" data-portal-return><span aria-hidden="true">←</span> <span data-return-label>Sign In</span></a>
       </div>
@@ -127,5 +127,6 @@
       <nav aria-label="Footer"><a href="#story">Our story</a><a href="#university">University</a><a href="#contact">Contact</a><a href="/">Portal</a></nav>
     </div>
   </footer>
+<script src="/i18n-init.js"></script>
 </body>
 </html>

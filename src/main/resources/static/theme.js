@@ -18,11 +18,14 @@
     };
     const button=document.querySelector('#reveal');
     if (!button) return;
+    document.addEventListener('campus:language',()=>{
+      button.textContent=I18n.t(document.querySelector('#password').type==='text'?'Скрыть пароль':'Показать пароль');
+    });
     button.onclick=()=>{
       const input=document.querySelector('#password');
       const show=input.type==='password';
       input.type=show?'text':'password';
-      button.textContent=show?'Скрыть пароль':'Показать пароль';
+      button.textContent=show?I18n.fragment('Скрыть пароль'):I18n.fragment('Показать пароль');
       button.setAttribute('aria-pressed',show);
     };
   });

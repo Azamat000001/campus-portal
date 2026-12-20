@@ -31,3 +31,11 @@
 Maven verify и Edge на тестовой PostgreSQL. Матрица проверяет три роли и две темы на ширинах 320, 390, 768, 1024, 1440 и 1920 px. Парные снимки до и после сняты на 1440 и 390 px. Визуальная проверка не заменяет полный аудит WCAG.
 
 Парные снимки можно повторить через scripts/capture-visual.cjs с аргументом before или after при запущенной тестовой сборке на порту 18765. Файлы сохраняются в target/visual-review.
+
+## Interface languages
+
+The globe selector offers ru-RU, en-US and ky-KG and shares the preference across portal pages using localStorage. The same design tokens and system fonts support both themes and Kyrgyz Cyrillic characters. Navigation and forms accommodate longer labels with wrapping and horizontal scrolling where needed.
+
+Source-authored interface strings use the shared frontend dictionary and language manager. Spring MessageSource bundles localize server messages using Accept-Language. Dates, times, numbers and currency display follow the selected locale while retaining KGS and the original values. User-provided text and academic names without localized records remain unchanged. The About page shares the portal locale.
+
+The dictionary check and Edge tests are available in scripts/check-i18n.cjs and scripts/i18n-test.cjs. Screenshots are in docs/screenshots/i18n-ru.png, i18n-en.png and i18n-ky.png.

@@ -63,3 +63,11 @@ $secret.Dispose()
 The Java process inherits these variables when started. The key remains in that process until it stops. Enable external requests in the chat for a general educational question. Check Google AI Studio project access and quota if the reply reports an error. No paid plan is required by the application.
 
 [Gemini model documentation](https://ai.google.dev/gemini-api/docs/models/gemini-3.5-flash-lite)
+
+## Interface languages
+
+Campus Portal supports Russian (default), English and Kyrgyz. Use the globe selector on sign-in, About Us or the portal header. The selection is stored in the browser and sent to the backend through Accept-Language. Language changes update the current page without a full reload.
+
+The frontend dictionary lives in static/translations.js and the language manager in static/i18n.js. Spring uses MessageSource bundles in src/main/resources/messages*.properties. Interface text is translated locally. Names, course titles, user comments and uploaded content remain unchanged. Campus AI uses the selected language by default and keeps personal academic requests local.
+
+Run the dictionary check with node scripts/check-i18n.cjs. The browser test scripts/i18n-test.cjs requires Playwright, Edge and the local demo server on port 8080. Gemini calls are mocked or disabled during testing.

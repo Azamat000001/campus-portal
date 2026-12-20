@@ -11,12 +11,13 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
 import ru.campus.portal.model.PortalUserDetails;
+import ru.campus.portal.config.PortalMessages;
 
 @Service
 public class CampusAssistantService {
     public static final int MAX_MESSAGE = 1200;
     private static final Pattern PRIVATE = Pattern.compile(
-            "(?iu)@|https?://|\\b\\d{6,}\\b|(?:\\+?\\d[ ()-]*){9,}|password|парол|api[_ -]?key|bearer |private key|персональн|student id|паспорт|telephone|номер телефона|my name is|меня зовут|full name|фио|student record|other student|другого студента|(?-i:[А-ЯЁA-Z][а-яёa-z]{2,} [А-ЯЁA-Z][а-яёa-z]{2,} [А-ЯЁA-Z][а-яёa-z]{2,})|(?:student named|grades of|оценки студента|данные студента)");
+            "(?iu)@|https?://|\\b\\d{6,}\\b|(?:\\+?\\d[ ()-]*){9,}|password|парол|api[_ -]?key|bearer |private key|персональн|student id|паспорт|telephone|номер телефона|my name is|меня зовут|full name|фио|student record|other student|другого студента|(?-i:[А-ЯЁҢӨҮA-Z][а-яёңөүa-z]{2,} [А-ЯЁҢӨҮA-Z][а-яёңөүa-z]{2,} [А-ЯЁҢӨҮA-Z][а-яёңөүa-z]{2,})|(?:student named|grades of|оценки студента|данные студента|сырсөз|жеке маалымат|менин|менде|студенттин|бааларым|жадыбалым|карызым|төлөмүм|катышуум|сабактарым)");
     private final GeminiService gemini;
     private final LocalFaqService local;
     private final Clock clock;
@@ -45,11 +46,11 @@ public class CampusAssistantService {
     }
     private static final org.slf4j.Logger LOG = org.slf4j.LoggerFactory.getLogger(CampusAssistantService.class);
     private static final Pattern ACADEMIC = Pattern.compile(
-            "(?iu)(grade|mark|schedule|timetable|attendance|balance|tuition|debt|course|assignment|gpa|оцен|балл|расписан|посещаем|долг|оплат|контракт|курс|задани|успеваем)");
+            "(?iu)(grade|mark|schedule|timetable|attendance|balance|tuition|debt|course|assignment|gpa|оцен|балл|расписан|посещаем|долг|оплат|контракт|курс|задани|успеваем|баа|жадыбал|катыш|карыз|төлөм|сабак|тапшырм|кредит)");
     private static final Pattern OWN = Pattern.compile(
-            "(?iu)(\\b(my|mine|our)\\b|мой|моя|мое|мои|моих|моем|моём|у меня|мне поставили|я должен|я пропустил)");
+            "(?iu)(\\b(my|mine|our)\\b|мой|моя|мое|моё|мои|моих|моем|моём|свои|свою|своих|своем|мою|моих|моим|мне|мной|did I|do I have|for me|у меня|мне поставили|я должен|я пропустил|менин|менде|мага|бааларым|жадыбалым|карызым|төлөмүм|катышуум|сабактарым)");
     private static final Pattern PORTAL = Pattern.compile(
-            "(?iu)(campus portal|your portal|in the portal|в портале|портал[аеу]?\\b|раздел[еа]?\\b|в кабинете|how (do|can) I (view|see|open|find)|where (can|do) I (view|see|find)|как (посмотреть|открыть|найти|проверить) (мои |свои )?(оцен|расписан|посещаем|оплат|задани))");
+            "(?iu)(campus portal|your portal|in the portal|в портале|портал[аеу]?\\b|раздел[еа]?\\b|в кабинете|порталда|бөлүм|how (do|can) I (view|see|open|find)|where (can|do) I (view|see|find)|как (посмотреть|открыть|найти|проверить) (мои |свои )?(оцен|расписан|посещаем|оплат|задани))");
     public static final class Conversation {
         private final java.util.ArrayList<GeminiService.Turn> history = new java.util.ArrayList<>();
         private final Semaphore active = new Semaphore(1);
@@ -61,7 +62,7 @@ public class CampusAssistantService {
     public Reply ask(String message, boolean externalConsent, PortalUserDetails user, Conversation conversation) {
         boolean english = LocalFaqService.english(message);
         if (!reserveUser(user.id())) {
-            return new Reply(english ? "Too many requests. Try again in a minute." : "Слишком много запросов. Повторите через минуту.", "limit");
+            return new Reply(PortalMessages.get("faq.limit"), "limit");
         }
         // Portal records and navigation always stay local, including when consent is enabled.
         boolean portalRequest = (OWN.matcher(message).find() && ACADEMIC.matcher(message).find())
@@ -88,7 +89,7 @@ public class CampusAssistantService {
                 }
                 var result = gemini.answer(history, message);
                 return switch (result.status()) {
-                    case BLOCKED -> new Reply(english ? "I cannot answer that request." : "Я не могу ответить на этот запрос.", "blocked");
+                    case BLOCKED -> new Reply(PortalMessages.get("faq.blocked"), "blocked");
                     case UNAVAILABLE -> fallback(english, result.reason(), local.match(message, user));
                     case ANSWER -> {
                         synchronized (conversation) {
@@ -137,15 +138,12 @@ public class CampusAssistantService {
     }
 
     private static Reply busy(boolean english) {
-        return new Reply(english ? "A request is in progress. Please try again shortly." : "Запрос уже обрабатывается. Повторите через несколько секунд.", "limit");
+        return new Reply(PortalMessages.get("faq.busy"), "limit");
     }
 
     private static Reply fallback(boolean english, GeminiService.Reason reason, String localAnswer) {
-        // Only fixed reason codes are logged. Never include prompts, identities or provider bodies.
         LOG.info("Campus AI fallback reason={}", reason);
-        String text = localAnswer != null ? localAnswer : english
-                ? "I cannot answer this question in local mode. I can help with portal navigation, schedules, grades, attendance, and fees."
-                : "В локальном режиме я не могу ответить на этот вопрос. Могу помочь с разделами портала, расписанием, оценками, посещаемостью и оплатой.";
+        String text = localAnswer != null ? localAnswer : PortalMessages.get("faq.fallback");
         return new Reply(text, "fallback", reason == null ? GeminiService.Reason.PROVIDER_ERROR : reason);
     }
 }

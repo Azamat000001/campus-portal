@@ -75,7 +75,7 @@ class CampusAssistantServiceTest {
         when(portal.student(user.personId())).thenReturn(new ru.campus.portal.model.Student(user.personId(), "Private", "Group",
                 "private@example.invalid", new java.math.BigDecimal("25.00"), new java.math.BigDecimal("10.00"), "login", true));
         var faq = new LocalFaqService(portal, mock(ScheduleService.class), mock(AttendanceService.class));
-        assertThat(faq.match("What is my balance?",user)).contains("15.00").doesNotContain("Private");
+        assertThat(faq.match("What is my balance?",user)).contains("15,00").doesNotContain("Private");
         verify(portal).student(user.personId());
     }
 

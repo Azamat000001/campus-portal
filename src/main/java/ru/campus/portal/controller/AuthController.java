@@ -16,6 +16,7 @@ import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.security.web.csrf.CsrfToken;
 import org.springframework.web.bind.annotation.*;
 import ru.campus.portal.model.PortalUserDetails;
+import ru.campus.portal.config.PortalMessages;
 
 @RestController
 @RequestMapping("/api/auth")
@@ -32,12 +33,12 @@ public class AuthController {
 
     @PostMapping("/login")
     public ResponseEntity<?> login(@RequestBody LoginRequest request, HttpServletRequest httpRequest, HttpServletResponse response) {
-        if (request.username() == null || request.password() == null) return ResponseEntity.badRequest().body(new Message("Введите логин и пароль"));
+        if (request.username() == null || request.password() == null) return ResponseEntity.badRequest().body(new Message(PortalMessages.translate("Введите логин и пароль")));
         if (request.username().length() > 80 || request.username().isBlank() || request.password().isEmpty())
-            return ResponseEntity.badRequest().body(new Message("Введите логин и пароль"));
+            return ResponseEntity.badRequest().body(new Message(PortalMessages.translate("Введите логин и пароль")));
         if (!limiter.allow(httpRequest.getRemoteAddr(), request.username())) {
             return ResponseEntity.status(HttpStatus.TOO_MANY_REQUESTS).header("Retry-After", "60")
-                    .body(new Message("Слишком много попыток. Повторите через минуту."));
+                    .body(new Message(PortalMessages.translate("Слишком много попыток. Повторите через минуту.")));
         }
         try {
             Authentication authentication = authenticationManager.authenticate(
@@ -49,13 +50,13 @@ public class AuthController {
             contexts.saveContext(context, httpRequest, response);
             return ResponseEntity.ok(identity((PortalUserDetails) authentication.getPrincipal()));
         } catch (AuthenticationException ex) {
-            return ResponseEntity.status(HttpStatus.UNAUTHORIZED).body(new Message("Неверный логин/пароль или аккаунт заблокирован"));
+            return ResponseEntity.status(HttpStatus.UNAUTHORIZED).body(new Message(PortalMessages.translate("Неверный логин/пароль или аккаунт заблокирован")));
         }
     }
 
     @GetMapping("/me")
     public ResponseEntity<?> me(@AuthenticationPrincipal PortalUserDetails user) {
-        return user == null ? ResponseEntity.status(HttpStatus.UNAUTHORIZED).body(new Message("Войдите в систему")) : ResponseEntity.ok(identity(user));
+        return user == null ? ResponseEntity.status(HttpStatus.UNAUTHORIZED).body(new Message(PortalMessages.translate("Войдите в систему"))) : ResponseEntity.ok(identity(user));
     }
 
     @PostMapping("/logout")

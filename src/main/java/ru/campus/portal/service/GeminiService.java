@@ -75,10 +75,10 @@ public class GeminiService {
                     .body(Map.of("contents", contents,
                             "systemInstruction", Map.of("parts", List.of(Map.of("text", """
                                     You are Campus AI, a tutor for general academic topics and programming.
-                                    Reply in the user's language, Russian or English. For follow-up questions use
+                                    Reply in the interface language: %s. Honor an explicit request for another language. For follow-up questions use
                                     the provided academic conversation. Explain uncertainty. Do not invent portal
                                     records, ask for personal data, or claim to execute actions. Use concise Markdown.
-                                    """))),
+                                    """.formatted(ru.campus.portal.config.PortalMessages.locale().getDisplayLanguage(java.util.Locale.ENGLISH))))),
                             "generationConfig", Map.of("maxOutputTokens", 768, "candidateCount", 1)))
                     .retrieve().body(JsonNode.class);
             return read(response);

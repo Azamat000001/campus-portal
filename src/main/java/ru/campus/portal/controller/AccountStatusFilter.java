@@ -26,7 +26,9 @@ final class AccountStatusFilter extends OncePerRequestFilter {
             if (session != null) session.invalidate();
             response.setStatus(HttpServletResponse.SC_UNAUTHORIZED);
             response.setContentType("application/json;charset=UTF-8");
-            response.getWriter().write("{\"message\":\"Войдите в систему заново\"}");
+            String message = ru.campus.portal.config.PortalMessages.translate("Войдите в систему",
+                    ru.campus.portal.config.PortalMessages.requestedLocale(request.getHeader("Accept-Language")));
+            new com.fasterxml.jackson.databind.ObjectMapper().writeValue(response.getWriter(), java.util.Map.of("message", message));
             return;
         }
         chain.doFilter(request, response);

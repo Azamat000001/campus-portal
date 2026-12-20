@@ -1,0 +1,23 @@
+.language-switcher {
+  display:inline-flex; align-items:center; gap:5px; flex:none;
+  color:var(--primary); border:1px solid var(--control); border-radius:10px;
+  background:var(--surface); padding-left:9px;
+}
+.language-switcher select {
+  background:transparent; border:0; border-radius:8px; color:var(--ink);
+  min-height:42px; padding:5px 6px 5px 0; cursor:pointer; font-size:.86rem;
+}
+.language-switcher:focus-within {outline:2px solid var(--focus); outline-offset:2px}
+.language-switcher select:focus-visible {outline:0}
+.top-actions {flex-wrap:wrap}
+@media(max-width:560px) {
+  .public-header .language-switcher {margin-left:auto}
+  .top-actions {gap:5px}
+  .about-header-actions {flex-wrap:wrap}
+}
+
+.stat-value .money-value {
+  display:flex; flex-wrap:wrap; align-items:baseline; gap:0 .3em;
+  font-size:clamp(1.15rem, 2.1vw, 1.9rem); line-height:1.25;
+}
+.stat-value .money-value small {font-size:.58em; font-weight:650}

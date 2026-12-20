@@ -3,7 +3,7 @@ async function offeringsPage() {
   const admin = user.role === 'ADMIN';
   const page = document.createElement('div');
   page.className = 'offerings';
-  page.innerHTML = '<div role="status">Загрузка проведений…</div>';
+  page.innerHTML = I18n.fragment('<div role="status">Загрузка проведений…</div>');
   view.replaceChildren(page);
   const active = () => page.isConnected && currentUser === user;
   const esc = escapeHtml;
@@ -48,39 +48,39 @@ async function offeringsPage() {
   if (admin) {
     const available = groups.filter(g => g.active !== false);
     const ready = courses.length && terms.semesters.length && teachers.length && available.length;
-    page.innerHTML = panel('Новое проведение', ready ? `<form id="newOffering">
-      ${select('courseId','Курс',courses,c=>c.title)}
-      ${select('semesterId','Семестр',terms.semesters,s=>s.name + ' · ' + s.startsOn)}
-      ${select('teacherId','Преподаватель',teachers,t=>t.name || t.fullName)}
-      ${select('groupId','Группа',available,g=>g.groupName)}
-      ${number('sectionNumber','Номер секции',1)}
-      ${number('credits','Кредиты',3)}
-      ${number('capacity','Количество мест',30)}
-      ${submit('Создать проведение')}</form>` :
-      '<p>Для создания нужны курс, семестр, преподаватель и активная группа.</p>');
-    bind(page.querySelector('#newOffering'), '/offerings', 'Проведение создано', result=>load(result.id));
+    page.innerHTML = panel(I18n.fragment('Новое проведение'), ready ? `<form id="newOffering">
+      ${select('courseId',I18n.fragment('Курс'),courses,c=>c.title)}
+      ${select('semesterId',I18n.fragment('Семестр'),terms.semesters,s=>s.name + ' · ' + s.startsOn)}
+      ${select('teacherId',I18n.fragment('Преподаватель'),teachers,t=>t.name || t.fullName)}
+      ${select('groupId',I18n.fragment('Группа'),available,g=>g.groupName)}
+      ${number('sectionNumber',I18n.fragment('Номер секции'),1)}
+      ${number('credits',I18n.fragment('Кредиты'),3)}
+      ${number('capacity',I18n.fragment('Количество мест'),30)}
+      ${submit(I18n.fragment('Создать проведение'))}</form>` :
+      I18n.fragment('<p>Для создания нужны курс, семестр, преподаватель и активная группа.</p>'));
+    bind(page.querySelector('#newOffering'), '/offerings', I18n.fragment('Проведение создано'), result=>load(result.id));
   }
   if (user.role === 'STUDENT') {
     const report = await api('/offerings/gpa');
     if (!active()) return;
-    page.innerHTML = panel('Предварительный GPA по секциям',
-      '<p>Накопленный GPA · ' + esc(report.cumulativeGpa ?? 'Нет данных') + ' · Зачтено кредитов ' + esc(report.credits) + '</p>' +
-      report.semesters.map(t=>'<p>'+esc(t.semester)+' · GPA '+esc(t.gpa)+' · Кредиты '+esc(t.credits)+'</p>').join(''));
+    page.innerHTML = panel(I18n.fragment('Предварительный GPA по секциям'),
+      I18n.fragment('<p>Накопленный GPA · ') + esc(report.cumulativeGpa ?? I18n.fragment('Нет данных')) + I18n.fragment(' · Зачтено кредитов ') + esc(report.credits) + '</p>' +
+      report.semesters.map(t=>'<p>'+esc(t.semester)+' · GPA '+esc(t.gpa)+I18n.fragment(' · Кредиты ')+esc(t.credits)+'</p>').join(''));
   }
   const list = document.createElement('section');
   list.className = 'panel';
   page.append(list);
 
   async function load(selected) {
-    list.innerHTML = '<div role="status">Загрузка курсов…</div>';
+    list.innerHTML = I18n.fragment('<div role="status">Загрузка курсов…</div>');
     try {
       const rows = await api('/offerings');
       if (!active()) return;
       if (!rows.length) {
-        list.textContent = 'Пока нет доступных проведений курсов.';
+        list.textContent = I18n.fragment('Пока нет доступных проведений курсов.');
         return;
       }
-      list.innerHTML = select('offeringId','Проведение курса',rows,
+      list.innerHTML = select('offeringId',I18n.fragment('Проведение курса'),rows,
         o=>`${o.course} · ${o.semester} · ${o.groupName} · №${o.id}`, 'offeringSelect') +
         '<div id="offeringRoster" aria-live="polite"></div>';
       const picker = list.querySelector('select');
@@ -97,45 +97,45 @@ async function offeringsPage() {
   async function roster(course, previous) {
     const box = document.createElement('div');
     list.querySelector('#offeringRoster').replaceChildren(box);
-    box.textContent = 'Загрузка журнала…';
+    box.textContent = I18n.fragment('Загрузка журнала…');
     const path = '/offerings/' + Number(course.id);
     try {
       const [rows, history] = await Promise.all([api(path + '/roster'), api(path + '/history')]);
       const info = (row, title) => history.find(h=>h.enrollmentId===row.enrollmentId && h.assessment===title);
-      const labels = {ASSIGNMENT:'Работа', MIDTERM:'Рубежный контроль', EXAM:'Экзамен', FINAL:'Итог'};
+      const labels = {ASSIGNMENT:I18n.fragment('Работа'), MIDTERM:I18n.fragment('Рубежный контроль'), EXAM:I18n.fragment('Экзамен'), FINAL:I18n.fragment('Итог')};
       if (!active() || !box.isConnected) return;
       const eligible = admin ? students.filter(s=>s.groupName === course.groupName &&
         !rows.some(row=>row.studentId === s.id)) : [];
       let actions = '';
       if (admin) {
-        if (course.enrolled >= course.capacity) actions = '<p>Свободных мест нет.</p>';
-        else if (!eligible.length) actions = '<p>Нет доступных для записи студентов группы.</p>';
+        if (course.enrolled >= course.capacity) actions = I18n.fragment('<p>Свободных мест нет.</p>');
+        else if (!eligible.length) actions = I18n.fragment('<p>Нет доступных для записи студентов группы.</p>');
         else actions = `<form id="offeringEnrollment">
-          ${select('studentId','Студент группы',eligible,s=>s.fullName + ' · №' + s.id)}
-          ${submit('Записать студента')}</form>`;
+          ${select('studentId',I18n.fragment('Студент группы'),eligible,s=>s.fullName + ' · №' + s.id)}
+          ${submit(I18n.fragment('Записать студента'))}</form>`;
       }
       if (user.role === 'TEACHER' && rows.length) {
-        actions = `<form id="offeringGrade">
-          ${select('enrollmentId','Студент',rows.map(r=>({...r,id:r.enrollmentId})),r=>r.fullName + ' · №' + r.studentId)}
+        actions = I18n.tpl`<form id="offeringGrade">
+          ${select('enrollmentId',I18n.fragment('Студент'),rows.map(r=>({...r,id:r.enrollmentId})),r=>r.fullName + ' · №' + r.studentId)}
           <label>Название работы<input name="assessment" list="gradeTitles" maxlength="120" required></label><datalist id="gradeTitles"></datalist>
           <label>Категория<select name="category">${Object.entries(labels).map(([id,label])=>`<option value="${id}">${label}</option>`).join('')}</select></label>
           <label>Максимум<input name="maxScore" type="number" min="0.01" max="99999.99" step="0.01" value="100" required></label>
           <label>Вес<input name="weight" type="number" min="0.01" max="99999.99" step="0.01" value="1" required></label>
           <label>Баллы<input name="score" type="number" min="0" max="99999.99" step="0.01" required></label>
-          ${submit('Сохранить оценку')}</form><p class="subtle">Чтобы изменить оценку, укажите то же название работы.</p>`;
+          ${submit(I18n.fragment('Сохранить оценку'))}</form><p class="subtle">Чтобы изменить оценку, укажите то же название работы.</p>`;
       }
-      box.innerHTML = `<p>${esc(course.teacher)} · Кредиты ${esc(course.credits)} · Занято мест ${esc(course.enrolled)} из ${esc(course.capacity)}</p>
-        ${actions}<h3>${user.role === 'STUDENT' ? 'Мои оценки' : 'Журнал'}</h3>
+      box.innerHTML = I18n.tpl`<p>${esc(course.teacher)} · Кредиты ${esc(course.credits)} · Занято мест ${esc(course.enrolled)} из ${esc(course.capacity)}</p>
+        ${actions}<h3>${user.role === 'STUDENT' ? I18n.fragment('Мои оценки') : I18n.fragment('Журнал')}</h3>
         ${rows.map(r=>`<article><strong>${esc(r.fullName)}</strong>
-          ${r.grades.map(g=>`<div class="progress-label"><span>${esc(g.assessment)}</span><span class="score">${esc(g.score)} / ${esc(info(r,g.assessment)?.maxScore ?? 100)} · ${esc(labels[info(r,g.assessment)?.category] ?? "Работа")} × ${esc(info(r,g.assessment)?.weight ?? 1)}</span></div>`).join('') ||
-          '<p class="subtle">Оценок пока нет.</p>'}</article>`).join('') || '<p>Студенты пока не записаны.</p>'}`;
+          ${r.grades.map(g=>`<div class="progress-label"><span>${esc(g.assessment)}</span><span class="score">${esc(g.score)} / ${esc(info(r,g.assessment)?.maxScore ?? 100)} · ${esc(labels[info(r,g.assessment)?.category] ?? I18n.fragment("Работа"))} × ${esc(info(r,g.assessment)?.weight ?? 1)}</span></div>`).join('') ||
+          I18n.fragment('<p class="subtle">Оценок пока нет.</p>')}</article>`).join('') || I18n.fragment('<p>Студенты пока не записаны.</p>')}`;
       const events = history.filter(h=>h.changedAt && h.previousScore!=null);
       if (events.length) {
         const names = new Map(rows.map(r=>[r.enrollmentId,r.fullName]));
-        box.insertAdjacentHTML('beforeend',`<details><summary>История оценок</summary>${events.map(h=>
-          `<p>${esc(new Date(h.changedAt).toLocaleString('ru'))} · ${esc(names.get(h.enrollmentId))} · ${esc(h.assessment)} · ${esc(h.previousScore)} / ${esc(h.previousMax ?? 100)}</p>`).join('')}</details>`);
+        box.insertAdjacentHTML('beforeend',I18n.tpl`<details><summary>История оценок</summary>${events.map(h=>
+          `<p>${esc(new Date(h.changedAt).toLocaleString(I18n.locale()))} · ${esc(names.get(h.enrollmentId))} · ${esc(h.assessment)} · ${esc(h.previousScore)} / ${esc(h.previousMax ?? 100)}</p>`).join('')}</details>`);
       }
-      bind(box.querySelector('#offeringEnrollment'),path+'/enrollments','Студент записан',()=>load(course.id));
+      bind(box.querySelector('#offeringEnrollment'),path+'/enrollments',I18n.fragment('Студент записан'),()=>load(course.id));
       const grade=box.querySelector('#offeringGrade');
       if (grade) {
         const picker=grade.elements.enrollmentId;
@@ -158,7 +158,7 @@ async function offeringsPage() {
           grade.elements.assessment.focus();
         }
         picker.onchange();
-        bind(grade,path+'/grades','Оценка сохранена',(_,data)=>roster(course,data),'PUT');
+        bind(grade,path+'/grades',I18n.fragment('Оценка сохранена'),(_,data)=>roster(course,data),'PUT');
       }
     } catch (err) {
       box.textContent = err.message;

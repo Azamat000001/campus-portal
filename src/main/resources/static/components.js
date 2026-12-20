@@ -28,7 +28,7 @@ function previousLesson(day) {
   d.setUTCDate(d.getUTCDate()-(d.getUTCDay()+7-day)%7);
   return d.toISOString().slice(0,10);
 }
-const shortDate=value=>new Date(value).toLocaleDateString('ru-RU',{day:'numeric',month:'short'});
+const shortDate=value=>I18n.date(value,{day:'numeric',month:'short'});
 function shortcut(page,title) {
   return '<button class="link-btn" data-go="'+page+'">'+title+' →</button>';
 }
@@ -39,26 +39,26 @@ function list(items,format,empty){
   return items.length?items.map(format).join(''):'<div class="empty">'+empty+'</div>';
 }
 function lessons(items) {
-  return panel('Ближайшие занятия',list(items,x=>
-    '<div class="session"><time>'+escapeHtml(String(x.startsAt).slice(0,5))+'<small>'+shortDate(x.date)+'</small></time><div><b>'+escapeHtml(x.course)+'</b><small>'+escapeHtml(x.teacher)+'</small></div><span class="badge">'+escapeHtml(x.room||'—')+'</span></div>',
-    'Нет предстоящих занятий'),shortcut('schedule','Календарь'));
+  return panel(I18n.fragment('Ближайшие занятия'),list(items,x=>
+    '<div class="session"><time>'+escapeHtml(I18n.time(x.startsAt))+'<small>'+shortDate(x.date)+'</small></time><div><b>'+escapeHtml(x.course)+'</b><small>'+escapeHtml(x.teacher)+'</small></div><span class="badge">'+escapeHtml(x.room||'—')+'</span></div>',
+    I18n.fragment('Нет предстоящих занятий')),shortcut('schedule',I18n.fragment('Календарь')));
 }
 function inbox(items){
-  return panel('Уведомления',list(items.slice(0,3),n=>entry(n.title,n.message),'Новых уведомлений нет'),shortcut('notifications','Все'));
+  return panel(I18n.fragment('Уведомления'),list(items.slice(0,3),n=>entry(n.title,n.message),I18n.fragment('Новых уведомлений нет')),shortcut('notifications',I18n.fragment('Все')));
 }
 function progressBar(value,label){
   return '<progress aria-label="'+label+'" max="100" value="'+Math.max(0,Math.min(100,Number(value)))+'"></progress>';
 }
 function recentGrades(items){
-  return panel('Последние оценки',list(items.slice(0,5),g=>entry(g.student||g.course,g.assessment,'<span class="score">'+Number(g.score)+'</span>'),'Оценок пока нет'),shortcut('grades','Журнал'));
+  return panel(I18n.fragment('Последние оценки'),list(items.slice(0,5),g=>entry(g.student||g.course,g.assessment,'<span class="score">'+Number(g.score)+'</span>'),I18n.fragment('Оценок пока нет')),shortcut('grades',I18n.fragment('Журнал')));
 }
 function installControls(){
 
   new MutationObserver(()=>{
     view.querySelectorAll('input, select, textarea').forEach(el=>{
       if(!el.hasAttribute('aria-label')&&!el.labels?.length) {
-        const labels={studentId:'Студент',courseId:'Курс',teacherId:'Преподаватель',groupId:'Группа',dueAt:'Срок сдачи',credits:'Кредиты',capacity:'Количество мест'};
-        el.setAttribute('aria-label',el.placeholder||labels[el.name]||el.name||el.id||'Значение');
+        const labels={studentId:I18n.fragment('Студент'),courseId:I18n.fragment('Курс'),teacherId:I18n.fragment('Преподаватель'),groupId:I18n.fragment('Группа'),dueAt:I18n.fragment('Срок сдачи'),credits:I18n.fragment('Кредиты'),capacity:I18n.fragment('Количество мест')};
+        el.setAttribute('aria-label',el.placeholder||labels[el.name]||el.name||el.id||I18n.fragment('Значение'));
       }
     });
   }).observe(view,{childList:true,subtree:true});
@@ -66,16 +66,16 @@ function installControls(){
 async function termsPage(){
   const {years,semesters}=await api('/admin/terms');
   const dates=t=>t.startsOn+' — '+t.endsOn;
-  const fields=`<label>Название<input name="name" maxlength="80" required></label>
+  const fields=I18n.tpl`<label>Название<input name="name" maxlength="80" required></label>
     <label>Начало<input type="date" name="startsOn" required></label>
     <label>Окончание<input type="date" name="endsOn" required></label>
     <p role="alert"></p><button class="primary">Добавить</button>`;
-  const forms=panel('Новый учебный год','<form id="years" class="term-form">'+fields+'</form>')+
-    panel('Новый семестр',years.length?`<form id="semesters" class="term-form"><label>Учебный год
-      <select name="academicYearId">${years.map(y=>'<option value="'+y.id+'">'+escapeHtml(y.name)+'</option>').join('')}</select></label>${fields}</form>`:'Сначала добавьте учебный год.');
+  const forms=panel(I18n.fragment('Новый учебный год'),'<form id="years" class="term-form">'+fields+'</form>')+
+    panel(I18n.fragment('Новый семестр'),years.length?I18n.tpl`<form id="semesters" class="term-form"><label>Учебный год
+      <select name="academicYearId">${years.map(y=>'<option value="'+y.id+'">'+escapeHtml(y.name)+'</option>').join('')}</select></label>${fields}</form>`:I18n.fragment('Сначала добавьте учебный год.'));
   const periods=list(years,y=>'<h3>'+escapeHtml(y.name)+'</h3>'+dates(y)+
-    list(semesters.filter(t=>t.academicYearId===y.id),t=>entry(t.name,dates(t)),'Семестров пока нет'),'Нет учебных периодов');
-  view.innerHTML='<div class="layout">'+panel('Академический календарь',periods)+'<div>'+forms+'</div></div>';
+    list(semesters.filter(t=>t.academicYearId===y.id),t=>entry(t.name,dates(t)),I18n.fragment('Семестров пока нет')),I18n.fragment('Нет учебных периодов'));
+  view.innerHTML='<div class="layout">'+panel(I18n.fragment('Академический календарь'),periods)+'<div>'+forms+'</div></div>';
   for(const form of view.querySelectorAll('.term-form')){
     form.onsubmit=async event=>{
       event.preventDefault();
@@ -85,7 +85,7 @@ async function termsPage(){
       submit.disabled=true;
       try{
         await api('/admin/terms/'+form.id,{method:'POST',body:JSON.stringify(input)});
-        toast('Период добавлен');
+        toast(I18n.fragment('Период добавлен'));
         navigate('terms');
       }catch(error){
         form.querySelector('[role=alert]').textContent=error.message;
