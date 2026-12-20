@@ -37,7 +37,7 @@ public class CalendarExportService {
         for (CalendarEvent event : schedule.week(user, from, null)) {
             if ("CANCELLED".equals(event.status())) continue;
             line(out, "BEGIN:VEVENT");
-            line(out, "UID:" + event.scheduleId() + "-" + event.date() + "@campus-portal.local");
+            line(out, "UID:" + event.scheduleId() + "-" + event.originalDate() + "@campus-portal.local");
             line(out, "DTSTAMP:" + stamp);
             line(out, "DTSTART:" + UTC.format(event.date().atTime(event.startsAt()).atZone(CAMPUS)));
             line(out, "DTEND:" + UTC.format(event.date().atTime(event.endsAt()).atZone(CAMPUS)));

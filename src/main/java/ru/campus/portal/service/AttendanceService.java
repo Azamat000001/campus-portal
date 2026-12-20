@@ -17,10 +17,11 @@ public class AttendanceService {
     private final NotificationService notifications;
     public AttendanceService(JdbcTemplate db,AuditService audit,NotificationService notifications){this.db=db;this.audit=audit;this.notifications=notifications;}
 
-    public List<Map<String,Object>> teacherCourses(long teacherId){return db.queryForList("SELECT s.id AS \"scheduleId\",c.id AS \"courseId\",c.title,s.offering_id AS \"offeringId\",o.semester_id AS \"semesterId\",s.group_name AS \"groupName\",s.day_of_week AS \"dayOfWeek\",s.starts_at AS \"startsAt\" FROM courses c JOIN schedule s ON s.course_id=c.id LEFT JOIN course_offerings o ON o.id=s.offering_id WHERE COALESCE(o.teacher_id,c.teacher_id)=? AND c.active AND s.active ORDER BY c.title,s.group_name,s.day_of_week,s.starts_at",teacherId);}
+    public List<Map<String,Object>> teacherCourses(long teacherId){return db.queryForList("SELECT s.id AS \"scheduleId\",c.id AS \"courseId\",c.title,s.offering_id AS \"offeringId\",o.semester_id AS \"semesterId\",s.group_name AS \"groupName\",COALESCE(extract(isodow FROM COALESCE(x.target_date,x.class_date))::int,s.day_of_week) AS \"dayOfWeek\",COALESCE(x.starts_at,s.starts_at) AS \"startsAt\",COALESCE(x.target_date,x.class_date) AS \"substitutionDate\" FROM courses c JOIN schedule s ON s.course_id=c.id LEFT JOIN course_offerings o ON o.id=s.offering_id LEFT JOIN schedule_overrides x ON x.schedule_id=s.id AND x.substitute_teacher_id=? AND COALESCE(o.teacher_id,c.teacher_id) IS DISTINCT FROM x.substitute_teacher_id WHERE (COALESCE(o.teacher_id,c.teacher_id)=? OR x.id IS NOT NULL) AND c.active AND s.active ORDER BY c.title,s.group_name,s.day_of_week,s.starts_at",teacherId,teacherId);}
     @Transactional
     public List<Map<String,Object>> roster(long teacherId,long scheduleId,LocalDate date){
         Map<String,Object> session=occurrence(teacherId,scheduleId,date);
+        date=(LocalDate)session.get("original");
         if(session.get("offering_id")!=null) return db.queryForList("""
             SELECT st.id AS "studentId",st.full_name AS "fullName",st.group_name AS "groupName",a.status,a.note
             FROM offering_enrollments e JOIN students st ON st.id=e.student_id
@@ -34,13 +35,15 @@ public class AttendanceService {
             throw new ResponseStatusException(HttpStatus.FORBIDDEN);
         validateEntries(entries);
         Map<String,Object> session=occurrence(teacherId,scheduleId,date);
+        LocalDate actual=date;
+        date=(LocalDate)session.get("original");
         Long lessonId = db.queryForObject("""
             INSERT INTO lesson_sessions(schedule_id,class_date,starts_at,ends_at,room,status)
             VALUES (?, ?, CAST(? AS date) + CAST(? AS time), CAST(? AS date) + CAST(? AS time), ?, ?)
             ON CONFLICT(schedule_id,class_date) DO UPDATE SET starts_at=excluded.starts_at,
                 ends_at=excluded.ends_at,room=excluded.room,status=excluded.status
             RETURNING id
-            """, Long.class, scheduleId, date, date, session.get("starts_at"), date, session.get("ends_at"),
+            """, Long.class, scheduleId, date, actual, session.get("starts_at"), actual, session.get("ends_at"),
                 session.get("room"), session.get("status"));
         long courseId=((Number)session.get("course_id")).longValue();String group=(String)session.get("group_name");
         int saved=0;
@@ -56,7 +59,7 @@ public class AttendanceService {
             Map<String,Object> after=Map.of("status",e.status(),"note",e.note()==null?"":e.note().trim());
             if(before==null||!before.equals(after)){
                 audit.record(actor,before==null?"ATTENDANCE_CREATED":"ATTENDANCE_UPDATED","ATTENDANCE",attendanceId,before,after);
-                notifications.forStudent(e.studentId(),"ATTENDANCE_CHANGED","Посещаемость обновлена","Изменена отметка за занятие от "+date+".","/attendance","ATTENDANCE",attendanceId,actor.id());
+                notifications.forStudent(e.studentId(),"ATTENDANCE_CHANGED","Посещаемость обновлена","Изменена отметка за занятие от "+actual+".","/attendance","ATTENDANCE",attendanceId,actor.id());
             }
             saved++;
         }
@@ -78,22 +81,33 @@ public class AttendanceService {
         if (date == null || date.isAfter(LocalDate.now(java.time.ZoneId.of("Asia/Bishkek"))))
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST,"Проверьте дату занятия");
         var rows = db.queryForList("""
-            SELECT s.offering_id,m.starts_on,m.ends_on,s.course_id,s.group_name,s.day_of_week,s.starts_at,s.ends_at,s.room FROM schedule s JOIN courses c ON c.id=s.course_id
+            SELECT COALESCE(o.teacher_id,c.teacher_id) AS teacher_id,s.offering_id,m.starts_on,m.ends_on,s.course_id,s.group_name,s.day_of_week,s.starts_at,s.ends_at,s.room FROM schedule s JOIN courses c ON c.id=s.course_id
             LEFT JOIN course_offerings o ON o.id=s.offering_id LEFT JOIN semesters m ON m.id=o.semester_id
-            WHERE s.id=? AND s.active AND c.active AND COALESCE(o.teacher_id,c.teacher_id)=? FOR UPDATE OF s FOR SHARE OF c
-            """,scheduleId,teacherId);
+            WHERE s.id=? AND s.active AND c.active FOR UPDATE OF s FOR SHARE OF c
+            """,scheduleId);
         if (rows.isEmpty()) throw new ResponseStatusException(HttpStatus.FORBIDDEN,"Занятие не относится к вашим курсам");
         var session = new java.util.HashMap<>(rows.get(0));
-        if (!ScheduleService.withinTerm(session,date) || date.getDayOfWeek().getValue() != ((Number)session.get("day_of_week")).intValue())
-            throw new ResponseStatusException(HttpStatus.CONFLICT,"В этот день нет занятия");
         var overrides = db.queryForList("""
-            SELECT status,starts_at,ends_at,room FROM schedule_overrides
-            WHERE schedule_id=? AND class_date=? FOR SHARE
-            """,scheduleId,date);
-        if (!overrides.isEmpty() && "CANCELLED".equals(overrides.get(0).get("status")))
+            SELECT class_date,status,starts_at,ends_at,room,substitute_teacher_id,target_date
+            FROM schedule_overrides
+            WHERE schedule_id=? AND (class_date=? OR target_date=?)
+            ORDER BY (target_date IS NOT NULL AND target_date<>class_date AND target_date=?) DESC
+            FOR SHARE
+            """,scheduleId,date,date,date);
+        var change = overrides.isEmpty() ? Map.<String,Object>of() : overrides.get(0);
+        Object teacher = change.get("substitute_teacher_id");
+        if (teacher==null) teacher=session.get("teacher_id");
+        if (!Long.valueOf(teacherId).equals(teacher))
+            throw new ResponseStatusException(HttpStatus.FORBIDDEN,"Занятие не относится к вашим курсам");
+        LocalDate original = change.isEmpty() ? date : ((java.sql.Date)change.get("class_date")).toLocalDate();
+        if (!ScheduleService.withinTerm(session,date) || original.getDayOfWeek().getValue()!=((Number)session.get("day_of_week")).intValue()
+                || (change.get("target_date")!=null && !date.equals(((java.sql.Date)change.get("target_date")).toLocalDate())))
+            throw new ResponseStatusException(HttpStatus.CONFLICT,"В этот день нет занятия");
+        if ("CANCELLED".equals(change.get("status")))
             throw new ResponseStatusException(HttpStatus.CONFLICT,"Занятие отменено на эту дату");
+        session.put("original",original);
         session.put("status","SCHEDULED");
-        if (!overrides.isEmpty()) overrides.get(0).forEach((k,v) -> { if (v != null) session.put(k,v); });
+        change.forEach((k,v) -> { if (v != null) session.put(k,v); });
         return session;
     }
     public Map<String,Object> summary(long studentId){
@@ -114,7 +128,7 @@ public class AttendanceService {
         bySemester.forEach(x->x.put("rate",rate(x)));
         return Map.of("overall",overall,"byCourse",byCourse,"bySemester",bySemester);
     }
-    public List<Map<String,Object>> history(long studentId,int requestedLimit){int limit=Math.max(1,Math.min(requestedLimit,100));return db.queryForList("SELECT a.id,a.class_date AS date,a.status,a.note,c.title AS course,COALESCE(ls.room,s.room) AS room,t.full_name AS teacher FROM attendance a LEFT JOIN lesson_sessions ls ON ls.id=a.lesson_session_id JOIN schedule s ON s.id=a.schedule_id JOIN courses c ON c.id=s.course_id LEFT JOIN course_offerings o ON o.id=s.offering_id JOIN teachers t ON t.id=COALESCE(o.teacher_id,c.teacher_id) WHERE a.student_id=? ORDER BY a.class_date DESC LIMIT ?",studentId,limit);}
+    public List<Map<String,Object>> history(long studentId,int requestedLimit){int limit=Math.max(1,Math.min(requestedLimit,100));return db.queryForList("SELECT a.id,COALESCE(ls.starts_at::date,a.class_date) AS date,a.class_date AS \"originalDate\",a.status,a.note,c.title AS course,COALESCE(ls.room,s.room) AS room,t.full_name AS teacher FROM attendance a LEFT JOIN lesson_sessions ls ON ls.id=a.lesson_session_id JOIN schedule s ON s.id=a.schedule_id JOIN courses c ON c.id=s.course_id LEFT JOIN course_offerings o ON o.id=s.offering_id LEFT JOIN schedule_overrides x ON x.schedule_id=s.id AND x.class_date=a.class_date JOIN teachers t ON t.id=COALESCE(x.substitute_teacher_id,o.teacher_id,c.teacher_id) WHERE a.student_id=? ORDER BY date DESC LIMIT ?",studentId,limit);}
     public Map<String,Object> adminSummary(){return db.queryForMap("SELECT count(*) AS total,count(*) FILTER(WHERE status='PRESENT') AS present,count(*) FILTER(WHERE status='ABSENT') AS absent,count(*) FILTER(WHERE status='LATE') AS late,count(*) FILTER(WHERE status='EXCUSED') AS excused,COALESCE(round(100.0*count(*) FILTER(WHERE status IN ('PRESENT','LATE'))/NULLIF(count(*) FILTER(WHERE status<>'EXCUSED'),0),1),0) AS rate FROM attendance");}
     private double rate(Map<String,Object> summary){long total=((Number)summary.get("total")).longValue(),excused=((Number)summary.get("excused")).longValue(),attended=((Number)summary.get("attended")).longValue();return total==excused?0.0:Math.round(attended*1000.0/(total-excused))/10.0;}
     public record Entry(long studentId,String status,String note){}
