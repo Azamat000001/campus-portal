@@ -101,6 +101,42 @@ async function main() {
       return p;
     }
     const anon=await page();
+    const about=await page(1440);
+    const aboutResponse=await about.goto(base+'/about');
+    assert.equal(aboutResponse.status(),200);
+    assert.match(aboutResponse.headers()['content-security-policy'],/frame-ancestors 'none'/);
+    assert.equal(await about.locator('html').getAttribute('lang'),'en');
+    assert.equal(await about.locator('main > section').count(),9);
+    assert.match(await about.locator('main').innerText(),/fictional brands/);
+    assert.equal((await about.request.get(base+'/api/admin/structure')).status(),403);
+    assert.equal((await about.request.post(base+'/api/support/chat',{data:{message:'Contact'}})).status(),403);
+    await about.keyboard.press('Tab');
+    assert.equal(await about.evaluate(()=>document.activeElement.textContent),'Skip to content');
+    await about.locator('main img').evaluateAll(async images=>{
+      for (const img of images) { img.loading='eager'; await img.decode(); }
+    });
+    for (const theme of ['light','dark']){
+      await about.selectOption('#themeMode',theme);
+      await about.reload();
+      assert.equal(await about.locator('html').getAttribute('data-theme'),theme);
+      for (const width of [320,390,768,1024,1440,1920]){
+        await about.setViewportSize({width,height:950});
+        assert(await about.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),'About overflow at '+theme+' '+width);
+        assert(await about.locator('h1').evaluate(contrast,false)>=4.5);
+        if (width===1440 || (width===390 && theme==='light')){
+          await about.locator('main img').evaluateAll(async images=>{
+            for(const img of images){img.loading='eager';await img.decode();}
+          });
+          await about.screenshot({path:'docs/screenshots/ABOUT-'+(width===390?'mobile':theme)+'.png',fullPage:true,animations:'disabled'});
+        }
+      }
+    }
+    const aboutLink=anon.locator('#login-screen').getByRole('link',{name:'About Us'});
+    await aboutLink.click();
+    await anon.waitForURL(base+'/about');
+    await anon.goto(base);
+    await about.close();
+    console.log('PASS public About Us, protected APIs, image loading, themes and six widths');
     await anon.selectOption('#themeMode','dark');
     await anon.click('#reveal');
     assert.equal(await anon.getAttribute('#password','type'),'text');
@@ -121,6 +157,7 @@ async function main() {
     const s=await login('261201','Campus123!','STUDENT',390);
     const t=await login('teacher.elena','Teach123!','TEACHER');
     const admin=await login('admin','Admin123!','ADMIN');
+    assert.equal(await s.locator('#appShell').getByRole('link',{name:'About Us'}).getAttribute('href'),'/about');
     for(const [p,role] of [[s,'STUDENT'],[t,'TEACHER'],[admin,'ADMIN']]) await dashboardMatrix(p,role);
     await s.setViewportSize({width:390,height:844});
     await s.click('#support-fab');

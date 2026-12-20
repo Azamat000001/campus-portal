@@ -10,13 +10,14 @@
   system.addEventListener('change',apply);
   document.addEventListener('DOMContentLoaded',()=>{
     const select=document.querySelector('#themeMode');
-    select.value=mode;
-    select.onchange=()=>{
+    if (select) select.value=mode;
+    if (select) select.onchange=()=>{
       mode=select.value;
       apply();
       try {localStorage.setItem('campus.theme',mode)} catch {}
     };
     const button=document.querySelector('#reveal');
+    if (!button) return;
     button.onclick=()=>{
       const input=document.querySelector('#password');
       const show=input.type==='password';
