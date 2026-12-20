@@ -48,6 +48,8 @@ Run `./mvnw verify` on Unix or `.\mvnw.cmd verify` on Windows with Java 17. The 
 
 ## Security and deployment
 
+For the isolated Render Free demonstration, follow the [Render setup guide](docs/RENDER_DEMO.md). It includes database role setup, environment variables, security limitations and verification steps.
+
 This project has not been validated for real student data or production deployment. The current Spring Framework version matches advisories for [escaped errors](https://spring.io/security/cve-2026-59281/), [SSE fragments](https://spring.io/security/cve-2026-47890/) and [XsltView](https://spring.io/security/cve-2026-47884/). The reviewed application does not use the affected rendering paths. Reassess advisories before any deployment and follow the [dependency review](docs/DEPENDENCY_AUDIT_PLATFORM.md).
 
 Demo credentials and fixtures are for isolated demonstrations. Keep secrets outside Git. Production use requires separate database roles, HTTPS, secure secret management, backups and a deployment-specific security review. File uploads remain disabled in production.

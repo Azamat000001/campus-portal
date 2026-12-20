@@ -1,0 +1,37 @@
+# Optional Blueprint for the web service only. Provision and initialize the
+# dedicated database separately as described in docs/RENDER_DEMO.md.
+services:
+  - type: web
+    name: campus-portal-demo
+    runtime: docker
+    plan: free
+    healthCheckPath: /actuator/health
+    envVars:
+      - key: SPRING_PROFILES_ACTIVE
+        value: render
+      - key: JAVA_TOOL_OPTIONS
+        value: "-Xms32m -Xmx224m -Xss512k -XX:MaxMetaspaceSize=144m -XX:MaxDirectMemorySize=32m -XX:ReservedCodeCacheSize=48m -XX:+UseSerialGC -XX:ActiveProcessorCount=2"
+      - key: DB_URL
+        sync: false
+      - key: DB_USERNAME
+        sync: false
+      - key: DB_PASSWORD
+        sync: false
+      - key: MIGRATION_USERNAME
+        sync: false
+      - key: MIGRATION_PASSWORD
+        sync: false
+      - key: RENDER_DEMO_ADMIN_PASSWORD
+        sync: false
+      - key: RENDER_DEMO_STUDENT_PASSWORD
+        sync: false
+      - key: RENDER_DEMO_TEACHER_PASSWORD
+        sync: false
+      - key: RENDER_TRUSTED_PROXY_REGEX
+        sync: false
+      - key: GEMINI_ENABLED
+        value: "false"
+      - key: GEMINI_MODEL
+        value: gemini-3.5-flash-lite
+      - key: GEMINI_DAILY_BUDGET
+        value: "20"

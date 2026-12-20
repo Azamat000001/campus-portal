@@ -32,6 +32,10 @@ public class SecurityConfig {
     @Bean SecurityFilterChain securityFilterChain(HttpSecurity http, DaoAuthenticationProvider provider,
                                                    SecurityContextRepository contexts, AccountService accounts, org.springframework.core.env.Environment environment) throws Exception {
         boolean demo = environment.matchesProfiles("demo & !prod & !production & !staging");
+        CookieCsrfTokenRepository csrfRepository = CookieCsrfTokenRepository.withHttpOnlyFalse();
+        if (environment.matchesProfiles("prod | production | staging")) {
+            csrfRepository.setCookieCustomizer(cookie -> cookie.secure(true));
+        }
         if (!demo) {
             http.authorizeHttpRequests(a -> a
                 .requestMatchers(HttpMethod.POST, "/api/assignments", "/api/assignments/*/submit").denyAll()
@@ -43,7 +47,7 @@ public class SecurityConfig {
             .addFilterBefore(new AccountStatusFilter(accounts),
                     org.springframework.security.web.access.intercept.AuthorizationFilter.class)
             .securityContext(c -> c.securityContextRepository(contexts))
-            .csrf(c -> c.csrfTokenRepository(CookieCsrfTokenRepository.withHttpOnlyFalse())
+            .csrf(c -> c.csrfTokenRepository(csrfRepository)
                     .csrfTokenRequestHandler(new CsrfTokenRequestAttributeHandler()))
             .formLogin(c -> c.disable())
             .httpBasic(c -> c.disable())
