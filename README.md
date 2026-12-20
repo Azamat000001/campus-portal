@@ -58,34 +58,34 @@ flowchart LR
     UI[Browser: HTML, CSS, JavaScript] --> SEC[Spring Security filters]
     SEC --> CTRL[Spring MVC controllers]
     CTRL --> SVC[Service layer]
-    SVC --> JDBC[JdbcTemplate]
-    CTRL -. Some direct JDBC access .-> JDBC
+    SVC --> REPO[Repository interfaces]
+    REPO --> JDBC[JDBC implementations / JdbcTemplate]
     JDBC --> PG[(PostgreSQL)]
     FW[Flyway migrations] --> PG
     SVC --> AI[Local Assistant / optional Gemini]
 ```
 
-Controllers handle HTTP requests and responses. Services implement academic workflows and transactional operations. Most SQL access uses JdbcTemplate in services, while some controllers also access it directly. Flyway runs versioned migrations against the database at startup.
+Controllers handle HTTP requests and responses. Services implement academic workflows and transactional operations. Core services use repository interfaces backed by JDBC implementations. Audit and notification infrastructure also use JdbcTemplate directly. Flyway runs versioned migrations against the database at startup.
 
 ## Object-Oriented Programming Principles
 
 | Concept | Implementation |
 | --- | --- |
-| Encapsulation | Records such as `Student` expose defined components and behavior such as `getDebt()`. Records are shallowly immutable. |
+| Encapsulation | Records such as `Student` expose defined components and behavior such as `getDebt()`. Records expose defined state. `OfferingRoster` defensively copies its relationship lists. |
 | Inheritance | `AccountStatusFilter` extends Spring's `OncePerRequestFilter`. The project does not use a custom domain inheritance hierarchy. |
 | Polymorphism | `PortalUserDetails` implements Spring Security's `UserDetails`; `AccountService` implements `UserDetailsService`. |
 | Abstraction | Services such as `ScheduleService` and `OfferingService` expose workflow methods that hide SQL details from their callers. |
 | Inversion of Control | Spring creates and wires `@Service`, `@Component` and `@Configuration` beans. |
 | Dependency Injection | `OfferingController` receives `OfferingService` and `GpaService` from Spring. |
-| Constructor Injection | `ScheduleService` receives `JdbcTemplate`, `AuditService` and `NotificationService` in its constructor. |
-| Separation of Concerns | `ScheduleController` handles HTTP, while `ScheduleService` handles scheduling rules and queries. |
-| Repository Pattern | No project-specific repository interfaces are implemented. Data access uses `JdbcTemplate` directly. |
+| Constructor Injection | `ScheduleService` receives `ScheduleRepository`, `AuditService` and `NotificationService` in its constructor. |
+| Separation of Concerns | `ScheduleController` handles HTTP, while `ScheduleService` handles scheduling rules and delegates persistence to `ScheduleRepository`. |
+| Repository Pattern | `ScheduleRepository` and `JdbcScheduleRepository` separate scheduling SQL from service rules; the same pattern is used for accounts, payments and academic workflows. |
 | Service Layer | `GradeWorkflowService` coordinates grade changes, audit and notifications. |
 | MVC | `PortalController` and other REST controllers handle requests; records such as `Student` carry response data, and static JavaScript renders the UI. |
 | CRUD | `AdminManagementService` and `ScheduleService` create and update records and support logical deletion through deactivation. |
-| One-to-Many | `student_groups` has many `students` through `student_group_id`. |
-| Many-to-Many | `course_offerings` and `students` are linked by `offering_enrollments`. |
-| Exception Handling | `ApiExceptionHandler` maps Spring exceptions, including `ResponseStatusException` and validation failures, to HTTP responses. |
+| One-to-Many | `OfferingRoster` contains enrollments, each containing assessments. `student_groups` also has many `students` through `student_group_id`. |
+| Many-to-Many | `OfferingRoster.Enrollment` links a student reference and an offering reference. The database uses `offering_enrollments` for the same association. |
+| Exception Handling | `ApiExceptionHandler` maps validation and status exceptions to the existing message envelope. Project exceptions include `ResourceNotFoundException`, `ValidationException`, `BusinessRuleException` and `ConflictException`. |
 | Input Validation | Request records use Jakarta Validation annotations such as `@NotBlank`, `@Positive` and `@Valid`, for example in `AdminManagementController`. |
 
 ## Database Design and Entity Relationships
@@ -116,14 +116,16 @@ erDiagram
     TEACHERS o|--o| USER_ACCOUNTS : teacher_identity
 ```
 
-Flyway runs versioned SQL migrations in `src/main/resources/db/clean` for clean schemas and `db/migration` for the local demo profile. The application enables Flyway and sets `spring.sql.init.mode=never`. There is no traditional `schema.sql`. Migration history and validation track applied changes.
+Flyway runs versioned SQL migrations in `src/main/resources/db/clean` for clean schemas and `db/migration` for the local demo profile. The application enables Flyway and sets `spring.sql.init.mode=never`. The [academic schema snapshot](docs/schema.sql) is for manual reference or installation into an empty database only. It is never initialized automatically and does not replace Flyway. Migration history and validation track applied changes.
 
 ## Project Structure
 
 ```text
 src/main/java/ru/campus/portal/
   controller/     HTTP endpoints, security configuration and error handling
-  service/        Academic workflows, data access and integrations
+  service/        Academic workflows and integrations
+  repository/     Interfaces and JDBC implementations
+  exception/      Business and validation exceptions
   model/          Records and Spring Security identity model
   config/         Localization and message configuration
 src/main/resources/
@@ -255,6 +257,8 @@ Configuration is in `src/main/resources/application.properties` and profile-spec
 
 ## Build and Run Instructions
 
+CI provisions isolated PostgreSQL databases for the four integration profiles and the admin report checks. See `scripts/prepare-ci-databases.sh` and `.github/workflows/ci.yml` for the required environment variables.
+
 With Maven installed, run `mvn verify` to build and test, then `mvn spring-boot:run` to start the application after configuring the environment.
 
 Windows PowerShell:
@@ -313,17 +317,17 @@ This is a source-based assessment. PASS means the feature is present, PARTIAL me
 
 | Requirement | Status | Evidence |
 | --- | --- | --- |
-| Domain Modeling | PARTIAL | `model/Student.java`, `model/Course.java` and other records; relational constraints live in SQL. Rich domain aggregates are not implemented. |
-| Repository Interfaces | FAIL | No project-specific repository interfaces; `service/PortalService.java` uses JdbcTemplate. |
+| Domain Modeling | PASS | `model/OfferingRoster.java` models offering enrollments and their assessments with immutable lists. Enrollment connects a student and an offering. |
+| Repository Interfaces | PASS | `repository/StudentRepository.java` and `repository/JdbcStudentRepository.java` separate data access. |
 | JdbcTemplate CRUD | PASS | `service/AdminManagementService.java`, `service/PortalService.java`, `service/ScheduleService.java`. Deletes are logical deactivations. |
 | Service Layer | PASS | `service/ScheduleService.java`, `service/OfferingService.java`. |
-| Custom Exceptions | FAIL | No project-specific exception classes; `controller/ApiExceptionHandler.java` handles framework exceptions. |
+| Custom Exceptions | PASS | `exception/` defines business exceptions handled by `controller/ApiExceptionHandler.java`. |
 | Constructor Injection | PASS | `controller/OfferingController.java`, `service/ScheduleService.java`. |
-| Clean Architecture | PARTIAL | Layered controllers and services exist, but some controllers use JdbcTemplate directly and domain dependency boundaries are not enforced. `controller/PaymentController.java`. |
+| Clean Architecture | PARTIAL | Controllers, services and repository interfaces are separated. Some infrastructure services use JDBC directly and projections remain coupled to workflows. |
 | Customer UI | PASS | `src/main/resources/static/index.html` and `src/main/resources/static/app.js` provide the student and teacher interfaces. |
 | Admin Panel | PASS | `src/main/resources/static/app.js`, `src/main/resources/static/structure.js` and `controller/AdminManagementController.java`. |
 | application.properties | PASS | `src/main/resources/application.properties` and profile-specific files. |
-| schema.sql | FAIL | No `schema.sql`. Flyway migrations under `src/main/resources/db/clean` and `db/migration` provide schema management. |
+| schema.sql | PASS | `docs/schema.sql` is a manually applied snapshot of the clean Flyway schema. |
 | README.md | PASS | This file documents setup, architecture, roles and API. |
 | Endpoint List | PASS | The API table above is based on `controller/*Controller.java`. |
 

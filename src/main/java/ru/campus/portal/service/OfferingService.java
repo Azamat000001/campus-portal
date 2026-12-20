@@ -12,6 +12,8 @@ import ru.campus.portal.repository.OfferingRepository;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.server.ResponseStatusException;
 import ru.campus.portal.model.PortalUserDetails;
+import ru.campus.portal.model.OfferingRoster;
+import java.util.stream.Collectors;
 
 @Service
 public class OfferingService {
@@ -49,7 +51,9 @@ public class OfferingService {
     public record Offering(long id,String course,String semester,String teacher,String groupName,
                            int capacity,int credits,long enrolled) {}
     public record Grade(String assessment,BigDecimal score) {}
-    public record StudentRow(long enrollmentId,long studentId,String fullName,List<Grade> grades) {}
+    public record StudentRow(long enrollmentId,long studentId,String fullName,List<Grade> grades) {
+        public StudentRow { grades = List.copyOf(grades); }
+    }
 
     private static ResponseStatusException forbidden() {
         return new ResponseStatusException(HttpStatus.FORBIDDEN, "Нет доступа к проведению курса");
@@ -89,14 +93,19 @@ public class OfferingService {
         if (user == null) throw forbidden();
         var rows = repository.roster(id,user.role(),user.personId());
         if (rows.isEmpty()) throw forbidden();
-        var result = new LinkedHashMap<Long,StudentRow>();
-        for (var row : rows) {
-            if (row.enrollmentId()==null) continue;
-            var student = result.computeIfAbsent(row.enrollmentId(),
-                    key -> new StudentRow(key,row.studentId(),row.fullName(),new ArrayList<>()));
-            if (row.assessment()!=null) student.grades().add(new Grade(row.assessment(),row.score()));
-        }
-        return List.copyOf(result.values());
+        var grouped = rows.stream().filter(row -> row.enrollmentId()!=null)
+                .collect(Collectors.groupingBy(row -> row.enrollmentId(), LinkedHashMap::new, Collectors.toList()));
+        var offering = new OfferingRoster.OfferingRef(id);
+        var roster = new OfferingRoster(offering, grouped.entrySet().stream().map(entry -> {
+            var first = entry.getValue().get(0);
+            var assessments = entry.getValue().stream().filter(row -> row.assessment()!=null)
+                    .map(row -> new OfferingRoster.Assessment(row.assessment(),row.score())).toList();
+            return new OfferingRoster.Enrollment(entry.getKey(), offering,
+                    new OfferingRoster.StudentRef(first.studentId(),first.fullName()), assessments);
+        }).toList());
+        return roster.enrollments().stream().map(enrollment -> new StudentRow(enrollment.id(),
+                enrollment.student().id(), enrollment.student().fullName(), enrollment.assessments().stream()
+                .map(assessment -> new Grade(assessment.name(),assessment.score())).toList())).toList();
     }
 
     @Transactional
