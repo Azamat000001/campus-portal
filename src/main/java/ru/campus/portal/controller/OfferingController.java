@@ -8,13 +8,23 @@ import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.*;
 import ru.campus.portal.model.PortalUserDetails;
 import ru.campus.portal.service.OfferingService;
+import ru.campus.portal.service.GpaService;
 
 @RestController
 @RequestMapping("/api/offerings")
 public class OfferingController {
     private final OfferingService service;
 
-    public OfferingController(OfferingService service) { this.service = service; }
+    private final GpaService gpa;
+    public OfferingController(OfferingService service,GpaService gpa) { this.service = service; this.gpa = gpa; }
+
+    @GetMapping("/gpa")
+    public GpaService.Result mine(@AuthenticationPrincipal PortalUserDetails user) { return gpa.mine(user); }
+
+    @GetMapping("/{id}/history")
+    public List<Map<String,Object>> history(@PathVariable long id,@AuthenticationPrincipal PortalUserDetails user) {
+        return service.history(id,user);
+    }
 
     @GetMapping
     public List<OfferingService.Offering> list(@AuthenticationPrincipal PortalUserDetails user) {

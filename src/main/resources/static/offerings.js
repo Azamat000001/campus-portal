@@ -29,7 +29,7 @@ async function offeringsPage() {
       error.textContent = '';
       const data = {};
       for (const [name, value] of new FormData(form)) {
-        data[name] = name === 'assessment' ? value.trim() : Number(value);
+        data[name] = ['assessment','category'].includes(name) ? value.trim() : Number(value);
       }
       try {
         const result = await api(path, {method, body: JSON.stringify(data)});
@@ -59,6 +59,13 @@ async function offeringsPage() {
       ${submit('Создать проведение')}</form>` :
       '<p>Для создания нужны курс, семестр, преподаватель и активная группа.</p>');
     bind(page.querySelector('#newOffering'), '/offerings', 'Проведение создано', result=>load(result.id));
+  }
+  if (user.role === 'STUDENT') {
+    const report = await api('/offerings/gpa');
+    if (!active()) return;
+    page.innerHTML = panel('Предварительный GPA по секциям',
+      '<p>Накопленный GPA · ' + esc(report.cumulativeGpa ?? 'Нет данных') + ' · Зачтено кредитов ' + esc(report.credits) + '</p>' +
+      report.semesters.map(t=>'<p>'+esc(t.semester)+' · GPA '+esc(t.gpa)+' · Кредиты '+esc(t.credits)+'</p>').join(''));
   }
   const list = document.createElement('section');
   list.className = 'panel';
@@ -93,7 +100,9 @@ async function offeringsPage() {
     box.textContent = 'Загрузка журнала…';
     const path = '/offerings/' + Number(course.id);
     try {
-      const rows = await api(path + '/roster');
+      const [rows, history] = await Promise.all([api(path + '/roster'), api(path + '/history')]);
+      const info = (row, title) => history.find(h=>h.enrollmentId===row.enrollmentId && h.assessment===title);
+      const labels = {ASSIGNMENT:'Работа', MIDTERM:'Рубежный контроль', EXAM:'Экзамен', FINAL:'Итог'};
       if (!active() || !box.isConnected) return;
       const eligible = admin ? students.filter(s=>s.groupName === course.groupName &&
         !rows.some(row=>row.studentId === s.id)) : [];
@@ -109,14 +118,23 @@ async function offeringsPage() {
         actions = `<form id="offeringGrade">
           ${select('enrollmentId','Студент',rows.map(r=>({...r,id:r.enrollmentId})),r=>r.fullName + ' · №' + r.studentId)}
           <label>Название работы<input name="assessment" list="gradeTitles" maxlength="120" required></label><datalist id="gradeTitles"></datalist>
-          <label>Баллы от 0 до 100<input name="score" type="number" min="0" max="100" step="0.01" required></label>
+          <label>Категория<select name="category">${Object.entries(labels).map(([id,label])=>`<option value="${id}">${label}</option>`).join('')}</select></label>
+          <label>Максимум<input name="maxScore" type="number" min="0.01" max="99999.99" step="0.01" value="100" required></label>
+          <label>Вес<input name="weight" type="number" min="0.01" max="99999.99" step="0.01" value="1" required></label>
+          <label>Баллы<input name="score" type="number" min="0" max="99999.99" step="0.01" required></label>
           ${submit('Сохранить оценку')}</form><p class="subtle">Чтобы изменить оценку, укажите то же название работы.</p>`;
       }
       box.innerHTML = `<p>${esc(course.teacher)} · Кредиты ${esc(course.credits)} · Занято мест ${esc(course.enrolled)} из ${esc(course.capacity)}</p>
         ${actions}<h3>${user.role === 'STUDENT' ? 'Мои оценки' : 'Журнал'}</h3>
         ${rows.map(r=>`<article><strong>${esc(r.fullName)}</strong>
-          ${r.grades.map(g=>`<div class="progress-label"><span>${esc(g.assessment)}</span><span class="score">${esc(g.score)} / 100</span></div>`).join('') ||
+          ${r.grades.map(g=>`<div class="progress-label"><span>${esc(g.assessment)}</span><span class="score">${esc(g.score)} / ${esc(info(r,g.assessment)?.maxScore ?? 100)} · ${esc(labels[info(r,g.assessment)?.category] ?? "Работа")} × ${esc(info(r,g.assessment)?.weight ?? 1)}</span></div>`).join('') ||
           '<p class="subtle">Оценок пока нет.</p>'}</article>`).join('') || '<p>Студенты пока не записаны.</p>'}`;
+      const events = history.filter(h=>h.changedAt && h.previousScore!=null);
+      if (events.length) {
+        const names = new Map(rows.map(r=>[r.enrollmentId,r.fullName]));
+        box.insertAdjacentHTML('beforeend',`<details><summary>История оценок</summary>${events.map(h=>
+          `<p>${esc(new Date(h.changedAt).toLocaleString('ru'))} · ${esc(names.get(h.enrollmentId))} · ${esc(h.assessment)} · ${esc(h.previousScore)} / ${esc(h.previousMax ?? 100)}</p>`).join('')}</details>`);
+      }
       bind(box.querySelector('#offeringEnrollment'),path+'/enrollments','Студент записан',()=>load(course.id));
       const grade=box.querySelector('#offeringGrade');
       if (grade) {
@@ -124,8 +142,15 @@ async function offeringsPage() {
         const titles=box.querySelector('#gradeTitles');
         picker.onchange=()=>{
           const row=rows.find(r=>String(r.enrollmentId)===picker.value);
-          titles.replaceChildren(...row.grades.map(g=>new Option(g.assessment,g.assessment)));
+          titles.replaceChildren(...row.grades.filter(g=>!info(row,g.assessment)?.assignmentId).map(g=>new Option(g.assessment,g.assessment)));
           grade.elements.assessment.value='';
+          grade.elements.assessment.oninput=()=>{
+            const meta=info(row,grade.elements.assessment.value.trim());
+            grade.elements.maxScore.value=meta?.maxScore ?? 100;
+            grade.elements.weight.value=meta?.weight ?? 1;
+            grade.elements.category.value=meta?.category ?? 'ASSIGNMENT';
+          };
+          grade.elements.assessment.oninput();
           grade.elements.score.value='';
         };
         if (previous && rows.some(r=>r.enrollmentId===previous.enrollmentId)) {

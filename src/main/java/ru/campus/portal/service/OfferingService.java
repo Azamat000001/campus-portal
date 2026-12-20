@@ -26,7 +26,24 @@ public class OfferingService {
                         @Positive int capacity) {}
     public record Enrollment(@Positive long studentId) {}
     public record Mark(@Positive long enrollmentId, @NotBlank @Size(max=120) String assessment,
-                       @NotNull @DecimalMin("0") @DecimalMax("100") @Digits(integer=3,fraction=2) BigDecimal score) {}
+                       @NotNull @DecimalMin("0") @Digits(integer=5,fraction=2) BigDecimal score,
+                       @Positive @Digits(integer=5,fraction=2) BigDecimal maxScore,
+                       @Pattern(regexp="ASSIGNMENT|MIDTERM|EXAM|FINAL") String category,
+                       @Positive @Digits(integer=5,fraction=2) BigDecimal weight) {
+        public Mark(long enrollmentId,String assessment,BigDecimal score) {
+            this(enrollmentId,assessment,score,null,null,null);
+        }
+        public Mark {
+            if (maxScore==null) maxScore=BigDecimal.valueOf(100);
+            if (category==null) category="ASSIGNMENT";
+            if (weight==null) weight=BigDecimal.ONE;
+        }
+        @AssertTrue(message="Проверьте баллы и название работы")
+        public boolean isValidMark() {
+            return score!=null && score.compareTo(maxScore)<=0 && assessment!=null &&
+                   !assessment.strip().startsWith("Задание #");
+        }
+    }
     public record Offering(long id,String course,String semester,String teacher,String groupName,
                            int capacity,int credits,long enrolled) {}
     public record Grade(String assessment,BigDecimal score) {}
@@ -115,21 +132,35 @@ public class OfferingService {
     @Transactional
     public long grade(long id, Mark input, PortalUserDetails user) {
         if (user == null || !"TEACHER".equals(user.role())) throw forbidden();
-        var ids = db.queryForList("""
-                INSERT INTO offering_grades(enrollment_id,assessment,score,graded_at)
-                SELECT e.id,?,?,CURRENT_TIMESTAMP FROM offering_enrollments e
+        if (!input.isValidMark()) throw new ResponseStatusException(HttpStatus.BAD_REQUEST);
+        boolean defaults = input.maxScore().compareTo(BigDecimal.valueOf(100))==0 &&
+                input.weight().compareTo(BigDecimal.ONE)==0 && input.category().equals("ASSIGNMENT");
+        String sql = """
+                INSERT INTO offering_grades(enrollment_id,assessment,score,max_score,category,weight,graded_at)
+                SELECT e.id,?,?,%s,CURRENT_TIMESTAMP FROM offering_enrollments e
                 JOIN course_offerings o ON o.id=e.offering_id
                 WHERE o.id=? AND o.teacher_id=? AND e.id=?
                 ON CONFLICT(enrollment_id,assessment)
-                DO UPDATE SET score=EXCLUDED.score,graded_at=CURRENT_TIMESTAMP
-                WHERE offering_grades.score IS DISTINCT FROM EXCLUDED.score RETURNING id
-                """,Long.class,input.assessment().strip(),input.score(),id,user.personId(),input.enrollmentId());
+                DO UPDATE SET score=EXCLUDED.score,max_score=EXCLUDED.max_score,category=EXCLUDED.category,
+                    weight=EXCLUDED.weight,graded_at=CURRENT_TIMESTAMP
+                WHERE offering_grades.assignment_id IS NULL AND
+                    (offering_grades.score,offering_grades.max_score,offering_grades.category,offering_grades.weight)
+                    IS DISTINCT FROM (EXCLUDED.score,EXCLUDED.max_score,EXCLUDED.category,EXCLUDED.weight)
+                RETURNING id
+                """.formatted(defaults ? "100,'ASSIGNMENT',1" : "?,?,?");
+        Object[] args = defaults ?
+                new Object[]{input.assessment().strip(),input.score(),id,user.personId(),input.enrollmentId()} :
+                new Object[]{input.assessment().strip(),input.score(),input.maxScore(),input.category(),input.weight(),
+                        id,user.personId(),input.enrollmentId()};
+        var ids = db.queryForList(sql,Long.class,args);
         if (ids.isEmpty()) {
             var unchanged = db.queryForList("""
                     SELECT g.id FROM offering_grades g JOIN offering_enrollments e ON e.id=g.enrollment_id
                     JOIN course_offerings o ON o.id=e.offering_id
                     WHERE o.id=? AND o.teacher_id=? AND e.id=? AND g.assessment=? AND g.score=?
-                    """,Long.class,id,user.personId(),input.enrollmentId(),input.assessment().strip(),input.score());
+                    AND g.max_score=? AND g.category=? AND g.weight=? AND g.assignment_id IS NULL
+                    """,Long.class,id,user.personId(),input.enrollmentId(),input.assessment().strip(),input.score(),
+                    input.maxScore(),input.category(),input.weight());
             if (unchanged.isEmpty()) throw forbidden();
             return unchanged.get(0);
         }
@@ -143,5 +174,20 @@ public class OfferingService {
                 """,user.id(),ids.get(0));
         audit.record(user,"OFFERING_GRADED","OFFERING_GRADE",ids.get(0),null,input);
         return ids.get(0);
+    }
+
+    @Transactional(readOnly=true)
+    public List<Map<String,Object>> history(long id, PortalUserDetails user) {
+        roster(id,user);
+        return db.queryForList("""
+            SELECT e.id AS "enrollmentId",g.assessment,g.max_score AS "maxScore",g.category,g.weight,
+                   g.assignment_id AS "assignmentId",a.created_at AS "changedAt",
+                   a.new_value->>'score' AS "previousScore",a.new_value->>'maxScore' AS "previousMax"
+              FROM offering_grades g JOIN offering_enrollments e ON g.enrollment_id=e.id
+              JOIN course_offerings o ON o.id=e.offering_id
+              LEFT JOIN audit_log a ON a.object_type='OFFERING_GRADE' AND a.object_id=g.id
+             WHERE o.id=? AND (?='ADMIN' OR (?='TEACHER' AND o.teacher_id=?) OR (?='STUDENT' AND e.student_id=?))
+             ORDER BY a.id DESC
+            """,id,user.role(),user.role(),user.personId(),user.role(),user.personId());
     }
 }
