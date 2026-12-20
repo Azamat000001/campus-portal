@@ -122,6 +122,26 @@ async function main() {
     const t=await login('teacher.elena','Teach123!','TEACHER');
     const admin=await login('admin','Admin123!','ADMIN');
     for(const [p,role] of [[s,'STUDENT'],[t,'TEACHER'],[admin,'ADMIN']]) await dashboardMatrix(p,role);
+    await s.setViewportSize({width:390,height:844});
+    await s.click('#support-fab');
+    await s.click('[data-question="Какие у меня оценки?"]');
+    await s.locator('#chat-messages .chat-source').getByText('Local Assistant').waitFor();
+    await s.locator('#chat-send').waitFor();
+    const chatUrl = '**/api/support/chat';
+    await s.route(chatUrl, route => route.fulfill({json:{
+      source:'gemini', reply:'**Mock answer**\n\n```java\nString x = "<em>text</em>";\n```\n<em>plain</em>'
+    }}));
+    await s.fill('#chat-input','Explain Java strings');
+    await s.click('#chat-send');
+    await s.locator('#chat-messages pre code').waitFor();
+    assert.match(await s.locator('#chat-messages pre code').innerText(), /<em>text<\/em>/);
+    assert.equal(await s.locator('#chat-messages em').count(),0);
+    await s.unroute(chatUrl);
+    await s.click('#chat-clear');
+    await s.waitForFunction(()=>document.querySelector('#chat-messages').childElementCount===0);
+    await s.keyboard.press('Escape');
+    assert.equal(await s.locator('#support-fab').evaluate(el=>el===document.activeElement),true);
+    console.log('PASS Campus AI local response, safe Markdown and reset');
     await admin.click('#topAvatar');
     await admin.waitForSelector('#accountExit');
     await admin.keyboard.press('Escape');
@@ -160,7 +180,9 @@ async function main() {
     const groups=await (await api(admin,'admin/groups')).json();
     const group=groups.find(g=>(g.groupName??g.group_name)===student.groupName);
     assert(group,'Expected a demo group matching the student');
-    const course=(await (await api(admin,'courses')).json())[0];
+    const enrolledCourses=await (await api(s,`students/${student.personId}/courses`)).json();
+    const course=(await (await api(admin,'courses')).json()).find(x=>enrolledCourses.some(e=>e.id===x.id));
+    assert(course,'The demo student must be enrolled in a legacy course');
     const week=await (await api(admin,'schedule/week?from=2031-10-06')).json();
     const slot=week.find(x=>x.groupName && x.room);
     assert(slot,'demo must have a scheduled class');
@@ -302,8 +324,10 @@ async function main() {
     console.log('PASS term schedule, weighted GPA, history, draft, publish, submission and feedback');
     const reviewPath='admin/history/students/'+student.personId;
     await api(s,reviewPath,403);
+    const legacyLabel='QA legacy '+crypto.randomUUID();
+    await api(admin,'grades',201,{studentId:student.personId,courseId:course.id,score:82,assessment:legacyLabel});
     const beforeMapping=await (await api(admin,reviewPath)).json();
-    const legacy=beforeMapping.grades.find(x=>x.courseId===course.id && x.mappedEnrollmentId==null);
+    const legacy=beforeMapping.grades.find(x=>x.courseId===course.id && x.assessment===legacyLabel && x.mappedEnrollmentId==null);
     assert(legacy,'The demo student needs a legacy grade in the selected course');
     const mapping={gradeId:legacy.id,enrollmentId:fall.enrollmentId,studentId:student.personId,
       courseId:legacy.courseId,assessment:legacy.assessment,score:legacy.score,gradedAt:legacy.gradedAt};

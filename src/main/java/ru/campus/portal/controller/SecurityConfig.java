@@ -48,7 +48,7 @@ public class SecurityConfig {
             .formLogin(c -> c.disable())
             .httpBasic(c -> c.disable())
             .authorizeHttpRequests(a -> a
-                .requestMatchers("/", "/index.html", "/styles.css", "/portal.css", "/theme.js", "/components.js", "/offerings.js", "/payments.js", "/tasks.js", "/structure.js", "/app.js", "/favicon.ico", "/api/auth/**", "/api/support/chat", "/swagger-ui/**", "/swagger-ui.html", "/v3/api-docs/**", "/actuator/health", "/actuator/health/**").permitAll()
+                .requestMatchers("/", "/index.html", "/styles.css", "/portal.css", "/theme.js", "/components.js", "/offerings.js", "/payments.js", "/tasks.js", "/structure.js", "/app.js", "/assistant.js", "/favicon.ico", "/api/auth/**", "/swagger-ui/**", "/swagger-ui.html", "/v3/api-docs/**", "/actuator/health", "/actuator/health/**").permitAll()
                 .requestMatchers("/actuator/**").hasRole("ADMIN")
                 .requestMatchers("/api/admin/**").hasRole("ADMIN")
                 .requestMatchers(HttpMethod.POST, "/api/courses").hasRole("ADMIN")

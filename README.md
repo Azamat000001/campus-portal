@@ -34,3 +34,17 @@ Run `mvn verify` or the Maven Wrapper if present. The PostgreSQL and Playwright 
 ## Security and deployment
 
 Production uploads stay disabled pending antivirus integration. Keep database dumps, credentials and student records outside Git and the build context. Review the [security policy](SECURITY.md), [database grants](docs/DATABASE.md), and [deployment and rollback guide](docs/DEPLOYMENT.md). Public demo and real-data release have separate acceptance criteria.
+
+## Campus AI
+
+The portal defaults to Local Assistant. Signed-in users can ask about their own portal records. Grade and payment summaries use the authenticated student ID, and schedules use existing server-side role checks.
+
+To enable general tutoring, set GEMINI_ENABLED=true and GEMINI_API_KEY in the backend process environment. Use a Google AI Studio key supplied through your secret store. GEMINI_MODEL defaults to gemini-3.5-flash-lite. GEMINI_DAILY_BUDGET defaults to 100 attempts per process per UTC day. Leave GEMINI_ENABLED=false to disable external calls. With Docker Compose, provide these settings through an ignored .env or the shell environment. Avoid printing the resolved Compose configuration when using a real key.
+
+Users explicitly enable external requests in the chat. Use only anonymized educational prompts. The backend sends the prompt and at most two preceding Gemini turns. It never includes database records, account identifiers, local answers, tools, or privileged actions in the request. The input filter blocks common sensitive patterns and identity strings from the current account, but free-form text can still contain unrecognized personal information. Keep external mode disabled when this is unsuitable for your data policies.
+
+The service limits incoming messages to 1,200 characters and six requests per account per minute, with at most three simultaneous provider requests per instance and one per conversation. Results are limited to 768 output tokens and 4,000 displayed characters. Conversation context is kept in session memory and expires after inactivity or is removed via Clear. Counters reset on restart. Use a provider quota as an independent ceiling for multi-instance deployments.
+
+Missing keys, provider errors, timeouts and empty responses keep the chat in local mode. Provider safety blocks are shown without retrying with another model. Only a limited Markdown subset is rendered, with HTML displayed as text. Automated tests use mocked responses and require no key.
+
+[Gemini model documentation](https://ai.google.dev/gemini-api/docs/models/gemini-3.5-flash-lite)

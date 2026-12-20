@@ -196,13 +196,6 @@ $('#nav').onclick=e=>{const button=e.target.closest('[data-page]');if(button)nav
 document.addEventListener('click',e=>{const button=e.target.closest('.top-actions [data-page]');if(button)navigate(button.dataset.page)});
 setInterval(refreshUnread,30000);
 
-const chat=$('#support-panel'),messages=$('#chat-messages');
-function openChat(){chat.classList.add('open');$('#chat-input').focus();}
-$('#support-fab').onclick=openChat;$('#support-open').onclick=openChat;$('#support-close').onclick=()=>chat.classList.remove('open');
-function addMessage(text,kind){const node=document.createElement('div');node.className=`chat-bubble ${kind}`;node.textContent=text;messages.appendChild(node);messages.scrollTop=messages.scrollHeight;}
-async function askAssistant(text){addMessage(text,'user');try{const result=await api('/support/chat',{method:'POST',body:JSON.stringify({message:text})});addMessage(result.reply,'assistant');}catch{addMessage('Не получилось связаться с помощником. Попробуй ещё раз.','assistant');}}
-$('#chat-form').onsubmit=e=>{e.preventDefault();const input=$('#chat-input'),text=input.value.trim();if(!text)return;input.value='';askAssistant(text);};
-document.querySelectorAll('[data-question]').forEach(b=>b.onclick=()=>askAssistant(b.dataset.question));
 function startRecovery(token) {
   history.replaceState(null, '', location.pathname);
   showLogin();

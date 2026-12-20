@@ -41,3 +41,15 @@ progress::-webkit-progress-value {background:var(--primary)}
 .offerings article { border-top: 1px solid var(--line); padding: 16px 0; }
 .offerings .progress-label { margin: 8px 0; }
 .offerings {overflow-wrap:anywhere;min-width:0}
+
+.chat-controls {padding: 8px 14px; display: grid; gap: 5px}
+.chat-controls small, .chat-source {color:var(--muted);font-size:.8rem}
+.chat-controls label, .chat-toolbar {font-size:.85rem}
+.chat-toolbar {display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.chat-suggestions {display:flex;flex-wrap:wrap}
+.chat-bubble {min-width:0;max-width:94%;overflow-wrap:anywhere}
+.chat-bubble p {margin:0 0 .45rem}
+.chat-bubble pre {max-width:100%;overflow:auto;padding:8px;background:var(--bg);white-space:pre;overflow-wrap:normal}
+.chat-messages {min-height:0}
+.support-panel {height:min(580px,calc(100dvh - 100px))}
+body:has(#login-screen:not([style*="none"])) .support-widget {display:none}

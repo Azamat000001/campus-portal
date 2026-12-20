@@ -50,7 +50,7 @@
       <button class="nav-item admin-only" data-page="finance-admin"><span>◇</span> Финансовая сводка</button>
       <button class="nav-item admin-only" data-page="audit"><span>▤</span> Журнал действий</button>
     </nav>
-    <div class="side-bottom"><div class="help-card"><div class="help-icon">✦</div><b>Нужна помощь?</b><p>Спроси Campus-помощника</p><button class="help-button" id="support-open">Открыть помощника ↗</button></div>
+    <div class="side-bottom"><div class="help-card"><div class="help-icon">✦</div><b>Нужна помощь?</b><p>Спроси Campus AI</p><button class="help-button" id="support-open">Открыть помощника ↗</button></div>
       <div class="profile"><div class="avatar" id="profileAvatar">--</div><div class="profile-info"><b id="profileName">Пользователь</b><small id="profileRole"></small></div><button class="logout-button" id="logoutBtn" title="Выйти из аккаунта">↪</button></div>
     </div>
   </aside>
@@ -59,7 +59,26 @@
   </main>
 </div>
 <div id="toast" role="status" class="toast"></div>
-<div class="support-widget"><button class="support-fab" id="support-fab" aria-label="Открыть чат-помощник">✦</button><section class="support-panel" id="support-panel" aria-label="Campus-помощник"><header><div><b>Campus-помощник</b><small>Отвечаю по данным портала</small></div><button id="support-close" aria-label="Закрыть чат">×</button></header><div id="chat-messages" class="chat-messages"><div class="chat-bubble assistant">Привет! Спроси про расписание, оценки, оплату или запись на курсы.</div></div><div class="chat-suggestions"><button data-question="Какие у меня оценки?">Оценки</button><button data-question="Какое у меня расписание?">Расписание</button></div><form id="chat-form"><input id="chat-input" autocomplete="off" placeholder="Напиши вопрос…" required><button aria-label="Отправить">➤</button></form></section></div>
-<script src="/components.js"></script><script src="/offerings.js"></script><script src="/payments.js"></script><script src="/tasks.js"></script><script src="/structure.js"></script><script src="/app.js"></script>
+<div class="support-widget">
+  <button class="support-fab" id="support-fab" aria-label="Открыть Campus AI" aria-controls="support-panel">✦</button>
+  <section class="support-panel" id="support-panel" aria-label="Campus AI">
+    <header><div><b>Campus AI</b><small>Учёба и навигация по порталу</small></div><button id="support-close" aria-label="Закрыть чат">×</button></header>
+    <div id="chat-messages" class="chat-messages" role="log" aria-live="polite">
+      <div class="chat-bubble assistant">Спросите об учебной теме или о своём кабинете.</div>
+    </div>
+    <div class="chat-controls">
+      <div class="chat-suggestions">
+        <button data-question="Какие у меня оценки?" data-local="yes">Мои оценки</button>
+        <button data-question="Объясни рекурсию на примере Java.">Рекурсия</button>
+        <button data-question="Составь три тренировочных вопроса по SQL.">Вопросы по SQL</button>
+      </div>
+      <label><input type="checkbox" id="chat-consent"> Отправлять общие вопросы в Google Gemini</label>
+      <small id="chat-privacy">Используйте только обезличенные вопросы. Данные кабинета обрабатываются локально.</small>
+      <div class="chat-toolbar"><button type="button" id="chat-clear" class="btn">Очистить диалог</button><span id="chat-state" role="status"></span></div>
+    </div>
+    <form id="chat-form"><input id="chat-input" autocomplete="off" aria-label="Вопрос для Campus AI" aria-describedby="chat-privacy" maxlength="1200" placeholder="Ваш вопрос…" required><button id="chat-send" aria-label="Отправить">➤</button></form>
+  </section>
+</div>
+<script src="/components.js"></script><script src="/offerings.js"></script><script src="/payments.js"></script><script src="/tasks.js"></script><script src="/structure.js"></script><script src="/app.js"></script><script src="/assistant.js"></script>
 </body></html>
 
