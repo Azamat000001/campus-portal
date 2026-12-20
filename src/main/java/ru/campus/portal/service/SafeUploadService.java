@@ -29,12 +29,19 @@ public class SafeUploadService {
             byte[] header;try(InputStream in=file.getInputStream()){header=in.readNBytes(32);}
             validateMagic(ext,header,file);
             if("docx".equals(ext))validateDocx(file);
-            String key=category+"/"+UUID.randomUUID()+"."+ext;Path target=root.resolve(key).normalize();if(!target.startsWith(root))throw new ResponseStatusException(HttpStatus.BAD_REQUEST,"Некорректный путь файла");
-            Files.createDirectories(target.getParent());try(InputStream in=file.getInputStream()){Files.copy(in,target,StandardCopyOption.REPLACE_EXISTING);}
+            String key=category+"/"+UUID.randomUUID()+"."+ext;Path target=resolve(key);if(!target.startsWith(root))throw new ResponseStatusException(HttpStatus.BAD_REQUEST,"Некорректный путь файла");
+            Files.createDirectories(target.getParent());try(InputStream in=file.getInputStream()){Files.copy(in,target);}
             return new StoredFile(key,original,expected,file.getSize());
         } catch(ResponseStatusException e){throw e;} catch(IOException e){throw new ResponseStatusException(HttpStatus.INTERNAL_SERVER_ERROR,"Не удалось сохранить файл",e);}
     }
-    public Path resolve(String storageKey){Path p=root.resolve(storageKey).normalize();if(!p.startsWith(root))throw new ResponseStatusException(HttpStatus.NOT_FOUND);return p;}
+    public Path resolve(String storageKey){
+        if(storageKey==null || !storageKey.matches("(assignments|submissions)/[a-f0-9-]{36}[.](pdf|txt|png|jpg|jpeg|docx)"))
+            throw new ResponseStatusException(HttpStatus.NOT_FOUND);
+        Path path=root.resolve(storageKey);
+        if(Files.isSymbolicLink(root)||Files.isSymbolicLink(path.getParent())||Files.isSymbolicLink(path))
+            throw new ResponseStatusException(HttpStatus.NOT_FOUND);
+        return path;
+    }
     public void delete(String storageKey){try{Files.deleteIfExists(resolve(storageKey));}catch(IOException ignored){}}
     private void validateMagic(String ext,byte[] b,MultipartFile file){
         boolean valid=switch(ext){case "pdf"->starts(b,"%PDF-");case "png"->b.length>=8&&(b[0]&255)==0x89&&b[1]==0x50&&b[2]==0x4e&&b[3]==0x47;case "jpg","jpeg"->b.length>=3&&(b[0]&255)==0xff&&(b[1]&255)==0xd8&&(b[2]&255)==0xff;case "docx"->b.length>=4&&b[0]=='P'&&b[1]=='K'&&b[2]==3&&b[3]==4;case "txt"->file.getContentType()!=null&&file.getContentType().toLowerCase(Locale.ROOT).startsWith("text/")&&!containsNul(b);default->false;};
