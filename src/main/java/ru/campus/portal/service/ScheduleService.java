@@ -1,5 +1,8 @@
 package ru.campus.portal.service;
 
+import ru.campus.portal.exception.ConflictException;
+import ru.campus.portal.exception.ResourceNotFoundException;
+import ru.campus.portal.exception.ValidationException;
 import java.sql.Date;
 import java.time.LocalDate;
 import java.time.LocalTime;
@@ -31,8 +34,8 @@ public class ScheduleService {
         lockSchedule();
         req = resolve(req);
         validate(req);
-        if (!schedules.groupExists(req.groupName())) throw new ResponseStatusException(HttpStatus.BAD_REQUEST,"Неизвестная учебная группа");
-        if (!schedules.courseExists(req.courseId())) throw new ResponseStatusException(HttpStatus.BAD_REQUEST,"Курс не найден");
+        if (!schedules.groupExists(req.groupName())) throw new ValidationException("Неизвестная учебная группа");
+        if (!schedules.courseExists(req.courseId())) throw new ValidationException("Курс не найден");
         Long id = schedules.insertPattern(req.courseId(),req.dayOfWeek(),req.startsAt(),req.endsAt(),req.room().trim(),req.groupName(),req.offeringId());
         checkConflicts(id, req.dayOfWeek(), null);
         audit.record(actor,"SCHEDULE_CREATED","SCHEDULE",id,null,req);
@@ -46,12 +49,12 @@ public class ScheduleService {
         Map<String,Object> old = pattern(id);
         req = resolve(req);
         if (!Objects.equals(old.get("offering_id"),req.offeringId()))
-            throw new ResponseStatusException(HttpStatus.CONFLICT,"Создайте отдельный шаблон для другого проведения");
+            throw new ConflictException("Создайте отдельный шаблон для другого проведения");
         if (schedules.hasHistory(id))
-            throw new ResponseStatusException(HttpStatus.CONFLICT,"Нельзя изменить шаблон с историей занятий");
+            throw new ConflictException("Нельзя изменить шаблон с историей занятий");
         validate(req);
-        if (!schedules.groupExists(req.groupName())) throw new ResponseStatusException(HttpStatus.BAD_REQUEST,"Неизвестная учебная группа");
-        if (!schedules.courseExists(req.courseId())) throw new ResponseStatusException(HttpStatus.BAD_REQUEST,"Курс не найден");
+        if (!schedules.groupExists(req.groupName())) throw new ValidationException("Неизвестная учебная группа");
+        if (!schedules.courseExists(req.courseId())) throw new ValidationException("Курс не найден");
         schedules.updatePattern(id,req.courseId(),req.dayOfWeek(),req.startsAt(),req.endsAt(),req.room().trim(),req.groupName());
         checkConflicts(id, req.dayOfWeek(), null);
         audit.record(actor,"SCHEDULE_UPDATED","SCHEDULE",id,old,req);
@@ -73,21 +76,21 @@ public class ScheduleService {
     public void override(long id, OverrideRequest req, PortalUserDetails actor) {
         lockSchedule();
         Map<String,Object> pattern = pattern(id);
-        if (req.classDate()==null || req.status()==null) throw new ResponseStatusException(HttpStatus.BAD_REQUEST,"Укажите дату и статус занятия");
+        if (req.classDate()==null || req.status()==null) throw new ValidationException("Укажите дату и статус занятия");
         LocalDate actual = req.targetDate()==null ? req.classDate() : req.targetDate();
         validateTransfer(req);
         if (!withinTerm(pattern,actual) || !withinTerm(pattern,req.classDate()))
-            throw new ResponseStatusException(HttpStatus.BAD_REQUEST,"Дата вне семестра");
+            throw new ValidationException("Дата вне семестра");
         if (schedules.hasAttendance(id,req.classDate()))
-            throw new ResponseStatusException(HttpStatus.CONFLICT,"Посещаемость занятия уже отмечена");
+            throw new ConflictException("Посещаемость занятия уже отмечена");
         if (req.classDate().getDayOfWeek().getValue()!=((Number)pattern.get("day_of_week")).intValue())
-            throw new ResponseStatusException(HttpStatus.BAD_REQUEST,"Дата должна совпадать с днём недели занятия");
+            throw new ValidationException("Дата должна совпадать с днём недели занятия");
         if (!List.of("CANCELLED","MOVED").contains(req.status()))
-            throw new ResponseStatusException(HttpStatus.BAD_REQUEST,"Статус должен быть CANCELLED или MOVED");
+            throw new ValidationException("Статус должен быть CANCELLED или MOVED");
         if ("MOVED".equals(req.status()) && (req.startsAt()==null || req.endsAt()==null || !req.startsAt().isBefore(req.endsAt())))
-            throw new ResponseStatusException(HttpStatus.BAD_REQUEST,"Для переноса укажите корректные время начала и окончания");
+            throw new ValidationException("Для переноса укажите корректные время начала и окончания");
         if (req.room()!=null && req.room().trim().length()>40)
-            throw new ResponseStatusException(HttpStatus.BAD_REQUEST,"Слишком длинный номер аудитории");
+            throw new ValidationException("Слишком длинный номер аудитории");
         String room = req.room()==null || req.room().isBlank() ? null : req.room().trim();
         List<Map<String,Object>> existing = schedules.overrides(id,req.classDate());
         schedules.saveOverride(id,req.classDate(),req.status(),req.startsAt(),req.endsAt(),room,
@@ -101,7 +104,7 @@ public class ScheduleService {
 
     private Map<String,Object> pattern(long id) {
         var rows = schedules.patternForUpdate(id);
-        if (rows.isEmpty()) throw new ResponseStatusException(HttpStatus.NOT_FOUND,"Занятие не найдено");
+        if (rows.isEmpty()) throw new ResourceNotFoundException("Занятие не найдено");
         return rows.get(0);
     }
 
@@ -120,12 +123,12 @@ public class ScheduleService {
     private PatternRequest resolve(PatternRequest req) {
         if (req.offeringId()==null) return req;
         var rows = schedules.resolveOffering(req.offeringId(),req.dayOfWeek());
-        if (rows.isEmpty()) throw new ResponseStatusException(HttpStatus.BAD_REQUEST,"Проведение или день семестра не найден");
+        if (rows.isEmpty()) throw new ValidationException("Проведение или день семестра не найден");
         var row=rows.get(0);
         return new PatternRequest((Long)row.get("course_id"),(String)row.get("group_name"),req.dayOfWeek(),
                 req.startsAt(),req.endsAt(),req.room(),req.offeringId());
     }
-    private void validate(PatternRequest r){if(r.courseId()<=0||r.dayOfWeek()<1||r.dayOfWeek()>7||r.startsAt()==null||r.endsAt()==null||!r.startsAt().isBefore(r.endsAt())||r.room()==null||r.room().isBlank()||r.room().trim().length()>40||r.groupName()==null||r.groupName().isBlank())throw new ResponseStatusException(HttpStatus.BAD_REQUEST,"Проверьте курс, группу, день, время и аудиторию");}
+    private void validate(PatternRequest r){if(r.courseId()<=0||r.dayOfWeek()<1||r.dayOfWeek()>7||r.startsAt()==null||r.endsAt()==null||!r.startsAt().isBefore(r.endsAt())||r.room()==null||r.room().isBlank()||r.room().trim().length()>40||r.groupName()==null||r.groupName().isBlank())throw new ValidationException("Проверьте курс, группу, день, время и аудиторию");}
     void validateTeacherChange(long courseId) {
         for (var pattern : schedules.legacyPatternsForCourse(courseId))
             checkConflicts(pattern.id(),pattern.weekday(),null);
@@ -164,19 +167,19 @@ public class ScheduleService {
 
     private void checkEffective(long id, LocalDate actual) {
         if (schedules.effectiveConflict(id,actual))
-            throw new ResponseStatusException(HttpStatus.CONFLICT,"Конфликт даты, группы, аудитории или преподавателя");
+            throw new ConflictException("Конфликт даты, группы, аудитории или преподавателя");
     }
 
     static void validateTransfer(OverrideRequest req) {
         if (("CANCELLED".equals(req.status()) && (req.targetDate()!=null || req.substituteTeacherId()!=null))
                 || (req.substituteTeacherId()!=null && req.substituteTeacherId()<=0)
                 || (req.reason()!=null && req.reason().length()>500))
-            throw new ResponseStatusException(HttpStatus.BAD_REQUEST,"Проверьте дату, замену и причину");
+            throw new ValidationException("Проверьте дату, замену и причину");
     }
 
     static void verifySlots(long id, List<Slot> slots, List<Change> changes, LocalDate singleDate) {
         Slot target = slots.stream().filter(s -> s.id == id).findFirst()
-                .orElseThrow(() -> new ResponseStatusException(HttpStatus.CONFLICT,"Занятие неактивно"));
+                .orElseThrow(() -> new ConflictException("Занятие неактивно"));
         Map<LocalDate,Map<Long,Change>> byDate = new HashMap<>();
         // A null date represents an ordinary week with no exceptions.
         byDate.put(singleDate,new HashMap<>());
@@ -191,7 +194,7 @@ public class ScheduleService {
                 if (day!=null && !pattern.includes(day)) continue;
                 Slot other = overrides.containsKey(pattern.id) ? overrides.get(pattern.id).apply(pattern) : pattern;
                 if (other != null && requested.conflicts(other))
-                    throw new ResponseStatusException(HttpStatus.CONFLICT,"В это время заняты группа, преподаватель или аудитория");
+                    throw new ConflictException("В это время заняты группа, преподаватель или аудитория");
             }
         }
     }

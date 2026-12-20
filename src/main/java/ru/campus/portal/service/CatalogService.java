@@ -1,5 +1,7 @@
 package ru.campus.portal.service;
 
+import ru.campus.portal.exception.ResourceNotFoundException;
+import ru.campus.portal.exception.ValidationException;
 import java.util.List;
 import java.util.Map;
 import org.springframework.http.HttpStatus;
@@ -35,7 +37,7 @@ public class CatalogService {
         admin(actor);
         schedule.lockSchedule();
         var rows = repository.lockCourse(id);
-        if (rows.isEmpty()) throw new ResponseStatusException(HttpStatus.NOT_FOUND);
+        if (rows.isEmpty()) throw new ResourceNotFoundException();
         if (Boolean.valueOf(active).equals(rows.get(0).get("active"))) return;
         repository.setActive(active, id);
         if (active) schedule.validateTeacherChange(id);
@@ -47,22 +49,22 @@ public class CatalogService {
         admin(actor);
         if (name.isBlank() || ("faculties".equals(kind) != (parent == null)) ||
                 ("programs".equals(kind) && name.length() > 120)) {
-            throw new ResponseStatusException(HttpStatus.BAD_REQUEST);
+            throw new ValidationException();
         }
         String table = switch (kind) {
             case "faculties" -> "faculties";
             case "departments" -> "departments";
             case "programs" -> "academic_programs";
-            default -> throw new ResponseStatusException(HttpStatus.NOT_FOUND);
+            default -> throw new ResourceNotFoundException();
         };
         var rows = repository.lockCatalogRow(table,id);
-        if (rows.isEmpty()) throw new ResponseStatusException(HttpStatus.NOT_FOUND);
+        if (rows.isEmpty()) throw new ResourceNotFoundException();
         int updated = switch (kind) {
             case "faculties" -> repository.updateFaculty(name, id);
             case "departments" -> repository.updateDepartment(name, parent, id);
             default -> repository.updateProgram(name, parent, id);
         };
-        if (updated == 0) throw new ResponseStatusException(HttpStatus.NOT_FOUND);
+        if (updated == 0) throw new ResourceNotFoundException();
         if ("programs".equals(kind)) repository.updateGroupProgramName(name, id);
         audit.record(actor,"CATALOG_UPDATED",table,id,rows.get(0),
                 parent == null ? Map.of("name",name) : Map.of("name",name,"parentId",parent));

@@ -21,4 +21,5 @@ public record PortalUserDetails(long id, String username, String password, Strin
     @Override public boolean isAccountNonLocked() { return true; }
     @Override public boolean isCredentialsNonExpired() { return true; }
     @Override public boolean isEnabled() { return enabled; }
+    @Override public String toString() { return "PortalUserDetails[id=" + id + ", role=" + role + "]"; }
 }

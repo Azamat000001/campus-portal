@@ -1,5 +1,7 @@
 package ru.campus.portal.service;
 
+import ru.campus.portal.exception.ConflictException;
+import ru.campus.portal.exception.ValidationException;
 import jakarta.validation.constraints.*;
 import java.math.BigDecimal;
 import java.time.LocalDate;
@@ -39,7 +41,7 @@ public class LegacyHistoryService {
     @Transactional(readOnly=true)
     public Review review(long studentId, PortalUserDetails actor) {
         authorize(actor);
-        if (studentId < 1) throw new ResponseStatusException(HttpStatus.BAD_REQUEST);
+        if (studentId < 1) throw new ValidationException();
         var grades = repository.gradesForStudent(studentId);
         var targets = repository.targetsForStudent(studentId);
         return new Review(grades,targets);
@@ -49,11 +51,11 @@ public class LegacyHistoryService {
     public Mapping confirm(Confirmation input, PortalUserDetails actor) {
         authorize(actor);
         if (!input.confirmed() || input.assessment().strip().startsWith("Задание #")) {
-            throw new ResponseStatusException(HttpStatus.BAD_REQUEST,"Подтвердите перенос обычной оценки");
+            throw new ValidationException("Подтвердите перенос обычной оценки");
         }
         // Lock the source, compare the exact reviewed snapshot and match both student and course.
         var ids = repository.confirmGrade(input.gradeId(), input.enrollmentId(), input.studentId(), input.courseId(), input.assessment(), input.score(), input.gradedAt());
-        if (ids.isEmpty()) throw new ResponseStatusException(HttpStatus.CONFLICT,
+        if (ids.isEmpty()) throw new ConflictException(
                 "Проверьте зачисление, исходную оценку и отсутствие дубликата");
         long targetId = ids.get(0);
         // Concurrent confirmations to different terms race on the PK. The losing insert rolls back.

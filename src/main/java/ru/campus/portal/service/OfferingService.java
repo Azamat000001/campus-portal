@@ -1,5 +1,8 @@
 package ru.campus.portal.service;
 
+import ru.campus.portal.exception.ConflictException;
+import ru.campus.portal.exception.ResourceNotFoundException;
+import ru.campus.portal.exception.ValidationException;
 import jakarta.validation.constraints.*;
 import java.math.BigDecimal;
 import java.util.*;
@@ -61,7 +64,7 @@ public class OfferingService {
     public long create(Input input, PortalUserDetails user) {
         if (user == null || !"ADMIN".equals(user.role())) throw forbidden();
         var ids = repository.create(input.semesterId(), input.teacherId(), input.sectionNumber(), input.credits(), input.capacity(), input.courseId(), input.groupId());
-        if (ids.isEmpty()) throw new ResponseStatusException(HttpStatus.BAD_REQUEST,"Выберите активный курс и группу");
+        if (ids.isEmpty()) throw new ValidationException("Выберите активный курс и группу");
         audit.record(user,"OFFERING_CREATED","COURSE_OFFERING",ids.get(0),null,input);
         return ids.get(0);
     }
@@ -71,11 +74,11 @@ public class OfferingService {
         if (user == null || !"ADMIN".equals(user.role())) throw forbidden();
         // Separate count statement after the lock sees the previous transaction's committed insert.
         var capacities = repository.lockCapacity(id);
-        if (capacities.isEmpty()) throw new ResponseStatusException(HttpStatus.NOT_FOUND,"Проведение курса не найдено");
+        if (capacities.isEmpty()) throw new ResourceNotFoundException("Проведение курса не найдено");
         long count = repository.enrollmentCount(id);
-        if (count >= capacities.get(0)) throw new ResponseStatusException(HttpStatus.CONFLICT,"Свободных мест нет");
+        if (count >= capacities.get(0)) throw new ConflictException("Свободных мест нет");
         var ids = repository.enroll(id, input.studentId());
-        if (ids.isEmpty()) throw new ResponseStatusException(HttpStatus.BAD_REQUEST,"Студент не входит в группу");
+        if (ids.isEmpty()) throw new ValidationException("Студент не входит в группу");
         audit.record(user,"OFFERING_ENROLLED","OFFERING_ENROLLMENT",ids.get(0),null,
                 Map.of("studentId",input.studentId(),"offeringId",id));
         return ids.get(0);
@@ -99,7 +102,7 @@ public class OfferingService {
     @Transactional
     public long grade(long id, Mark input, PortalUserDetails user) {
         if (user == null || !"TEACHER".equals(user.role())) throw forbidden();
-        if (!input.isValidMark()) throw new ResponseStatusException(HttpStatus.BAD_REQUEST);
+        if (!input.isValidMark()) throw new ValidationException();
         boolean defaults = input.maxScore().compareTo(BigDecimal.valueOf(100))==0 &&
                 input.weight().compareTo(BigDecimal.ONE)==0 && input.category().equals("ASSIGNMENT");
         var ids = repository.saveGrade(id,user.personId(),input.enrollmentId(),input.assessment().strip(),

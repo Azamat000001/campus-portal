@@ -1,5 +1,6 @@
 package ru.campus.portal.service;
 
+import ru.campus.portal.exception.ConflictException;
 import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.util.List;
@@ -37,7 +38,7 @@ public class PaymentService {
         }
         // The conditional UPDATE locks the row and prevents concurrent overpayment.
         if (payments.addToPaidIfCovered(studentId, amount) != 1) {
-            throw new ResponseStatusException(HttpStatus.CONFLICT, "Проверьте студента и остаток по контракту");
+            throw new ConflictException( "Проверьте студента и остаток по контракту");
         }
         Long key = payments.insert(studentId, receipt.strip(), amount, paidOn, actor.id());
         audit.record(actor, "PAYMENT_RECORDED", "PAYMENT", key, null, Map.of("studentId", studentId, "amount", amount));

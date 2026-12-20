@@ -1,5 +1,8 @@
 package ru.campus.portal.service;
 
+import ru.campus.portal.exception.BusinessRuleException;
+import ru.campus.portal.exception.ConflictException;
+import ru.campus.portal.exception.ValidationException;
 import java.time.LocalDate;
 import java.util.List;
 import java.util.Map;
@@ -56,18 +59,18 @@ public class AttendanceService {
     static void validateEntries(List<Entry> entries) {
         var seen = new java.util.HashSet<Long>();
         if (entries == null || entries.isEmpty())
-            throw new ResponseStatusException(HttpStatus.BAD_REQUEST,"Нет отметок");
+            throw new ValidationException("Нет отметок");
         for (Entry e : entries) {
             if (e == null || e.studentId() <= 0 || !seen.add(e.studentId()) || e.status() == null
                     || !List.of("PRESENT","ABSENT","LATE","EXCUSED").contains(e.status())
                     || (e.note() != null && e.note().length() > 500))
-                throw new ResponseStatusException(HttpStatus.BAD_REQUEST,"Проверьте отметки и комментарии");
+                throw new ValidationException("Проверьте отметки и комментарии");
         }
     }
 
     private Map<String,Object> occurrence(long teacherId, long scheduleId, LocalDate date) {
         if (date == null || date.isAfter(LocalDate.now(java.time.ZoneId.of("Asia/Bishkek"))))
-            throw new ResponseStatusException(HttpStatus.BAD_REQUEST,"Проверьте дату занятия");
+            throw new ValidationException("Проверьте дату занятия");
         var rows = repository.lockOccurrence(scheduleId);
         if (rows.isEmpty()) throw new ResponseStatusException(HttpStatus.FORBIDDEN,"Занятие не относится к вашим курсам");
         var session = new java.util.HashMap<>(rows.get(0));
@@ -80,9 +83,9 @@ public class AttendanceService {
         LocalDate original = change.isEmpty() ? date : ((java.sql.Date)change.get("class_date")).toLocalDate();
         if (!ScheduleService.withinTerm(session,date) || original.getDayOfWeek().getValue()!=((Number)session.get("day_of_week")).intValue()
                 || (change.get("target_date")!=null && !date.equals(((java.sql.Date)change.get("target_date")).toLocalDate())))
-            throw new ResponseStatusException(HttpStatus.CONFLICT,"В этот день нет занятия");
+            throw new ConflictException("В этот день нет занятия");
         if ("CANCELLED".equals(change.get("status")))
-            throw new ResponseStatusException(HttpStatus.CONFLICT,"Занятие отменено на эту дату");
+            throw new BusinessRuleException("Занятие отменено на эту дату");
         session.put("original",original);
         session.put("status","SCHEDULED");
         change.forEach((k,v) -> { if (v != null) session.put(k,v); });
