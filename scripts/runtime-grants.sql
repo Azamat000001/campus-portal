@@ -33,4 +33,8 @@ GRANT SELECT ON assignment_recipients TO :"runtime";
 GRANT UPDATE ON assignments TO :"runtime";
 GRANT SELECT, INSERT ON contract_payments TO :"runtime";
 GRANT USAGE ON SEQUENCE contract_payments_id_seq TO :"runtime";
+GRANT UPDATE (name) ON faculties TO :"runtime";
+GRANT UPDATE (name, faculty_id) ON departments TO :"runtime";
+GRANT UPDATE (name, department_id) ON academic_programs TO :"runtime";
+GRANT SELECT, INSERT ON legacy_grade_mappings TO :"runtime";
 COMMIT;
