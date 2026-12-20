@@ -16,7 +16,7 @@ import ru.campus.portal.model.PortalUserDetails;
 public class CampusAssistantService {
     public static final int MAX_MESSAGE = 1200;
     private static final Pattern PRIVATE = Pattern.compile(
-            "(?iu)@|https?://|\\b\\d{6,}\\b|(?:\\+?\\d[ ()-]*){9,}|password|парол|api[_ -]?key|bearer |private key|персональн|student id|паспорт|telephone|номер телефона|my name is|меня зовут|full name|фио|student record|other student|другого студента|[А-ЯЁA-Z][а-яёa-z]{2,} [А-ЯЁA-Z][а-яёa-z]{2,} [А-ЯЁA-Z][а-яёa-z]{2,}");
+            "(?iu)@|https?://|\\b\\d{6,}\\b|(?:\\+?\\d[ ()-]*){9,}|password|парол|api[_ -]?key|bearer |private key|персональн|student id|паспорт|telephone|номер телефона|my name is|меня зовут|full name|фио|student record|other student|другого студента|(?-i:[А-ЯЁA-Z][а-яёa-z]{2,} [А-ЯЁA-Z][а-яёa-z]{2,} [А-ЯЁA-Z][а-яёa-z]{2,})|(?:student named|grades of|оценки студента|данные студента)");
     private final GeminiService gemini;
     private final LocalFaqService local;
     private final Clock clock;
@@ -40,7 +40,16 @@ public class CampusAssistantService {
         this.clock = clock;
     }
 
-    public record Reply(String reply, String source) {}
+    public record Reply(String reply, String source, GeminiService.Reason reason) {
+        public Reply(String reply, String source) { this(reply, source, GeminiService.Reason.NONE); }
+    }
+    private static final org.slf4j.Logger LOG = org.slf4j.LoggerFactory.getLogger(CampusAssistantService.class);
+    private static final Pattern ACADEMIC = Pattern.compile(
+            "(?iu)(grade|mark|schedule|timetable|attendance|balance|tuition|debt|course|assignment|gpa|оцен|балл|расписан|посещаем|долг|оплат|контракт|курс|задани|успеваем)");
+    private static final Pattern OWN = Pattern.compile(
+            "(?iu)(\\b(my|mine|our)\\b|мой|моя|мое|мои|моих|моем|моём|у меня|мне поставили|я должен|я пропустил)");
+    private static final Pattern PORTAL = Pattern.compile(
+            "(?iu)(campus portal|your portal|in the portal|в портале|портал[аеу]?\\b|раздел[еа]?\\b|в кабинете|how (do|can) I (view|see|open|find)|where (can|do) I (view|see|find)|как (посмотреть|открыть|найти|проверить) (мои |свои )?(оцен|расписан|посещаем|оплат|задани))");
     public static final class Conversation {
         private final java.util.ArrayList<GeminiService.Turn> history = new java.util.ArrayList<>();
         private final Semaphore active = new Semaphore(1);
@@ -54,15 +63,22 @@ public class CampusAssistantService {
         if (!reserveUser(user.id())) {
             return new Reply(english ? "Too many requests. Try again in a minute." : "Слишком много запросов. Повторите через минуту.", "limit");
         }
-        var answer = local.match(message, user);
-        if (answer != null) return new Reply(answer, "local");
-        if (!externalConsent || privateText(message, user)) return fallback(english);
-        if (!gemini.available()) return fallback(english);
+        // Portal records and navigation always stay local, including when consent is enabled.
+        boolean portalRequest = (OWN.matcher(message).find() && ACADEMIC.matcher(message).find())
+                || (PORTAL.matcher(message).find() && ACADEMIC.matcher(message).find())
+                || message.toLowerCase(Locale.ROOT).contains("campus portal");
+        if (portalRequest) {
+            String answer = local.match(message, user);
+            return answer != null ? new Reply(answer, "local") : fallback(english, GeminiService.Reason.PRIVATE_REQUEST, null);
+        }
+        if (privateText(message, user)) return fallback(english, GeminiService.Reason.PRIVATE_REQUEST, null);
+        if (!externalConsent) return fallback(english, GeminiService.Reason.NO_CONSENT, local.match(message, user));
+        if (!gemini.available()) return fallback(english, gemini.configurationReason(), local.match(message, user));
         if (!conversation.active.tryAcquire()) return busy(english);
         try {
             if (!slots.tryAcquire()) return busy(english);
             try {
-                if (!reserveBudget()) return fallback(english);
+                if (!reserveBudget()) return fallback(english, GeminiService.Reason.LOCAL_BUDGET, local.match(message, user));
                 List<GeminiService.Turn> history;
                 long epoch;
                 synchronized (conversation) {
@@ -73,7 +89,7 @@ public class CampusAssistantService {
                 var result = gemini.answer(history, message);
                 return switch (result.status()) {
                     case BLOCKED -> new Reply(english ? "I cannot answer that request." : "Я не могу ответить на этот запрос.", "blocked");
-                    case UNAVAILABLE -> fallback(english);
+                    case UNAVAILABLE -> fallback(english, result.reason(), local.match(message, user));
                     case ANSWER -> {
                         synchronized (conversation) {
                             if (epoch == conversation.epoch) {
@@ -124,9 +140,12 @@ public class CampusAssistantService {
         return new Reply(english ? "A request is in progress. Please try again shortly." : "Запрос уже обрабатывается. Повторите через несколько секунд.", "limit");
     }
 
-    private static Reply fallback(boolean english) {
-        return new Reply(english
+    private static Reply fallback(boolean english, GeminiService.Reason reason, String localAnswer) {
+        // Only fixed reason codes are logged. Never include prompts, identities or provider bodies.
+        LOG.info("Campus AI fallback reason={}", reason);
+        String text = localAnswer != null ? localAnswer : english
                 ? "I cannot answer this question in local mode. I can help with portal navigation, schedules, grades, attendance, and fees."
-                : "В локальном режиме я не могу ответить на этот вопрос. Могу помочь с разделами портала, расписанием, оценками, посещаемостью и оплатой.", "local");
+                : "В локальном режиме я не могу ответить на этот вопрос. Могу помочь с разделами портала, расписанием, оценками, посещаемостью и оплатой.";
+        return new Reply(text, "fallback", reason == null ? GeminiService.Reason.PROVIDER_ERROR : reason);
     }
 }

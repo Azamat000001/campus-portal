@@ -68,14 +68,27 @@ function renderMarkdown(target, content) {
   }
 }
 
-function addChatMessage(text, kind, source) {
+const fallbackReasons = {
+  DISABLED:'Gemini отключён', MISSING_KEY:'API-ключ не настроен',
+  INVALID_MODEL:'Некорректная модель', AUTHORIZATION:'Ошибка авторизации Gemini',
+  MODEL_UNAVAILABLE:'Модель недоступна', QUOTA:'Квота Gemini исчерпана',
+  TIMEOUT:'Время ожидания истекло', NETWORK:'Ошибка сети',
+  EMPTY_RESPONSE:'Пустой ответ Gemini', PROVIDER_ERROR:'Ошибка сервиса Gemini',
+  NO_CONSENT:'Нет согласия на отправку', PRIVATE_REQUEST:'Запрос обработан локально',
+  LOCAL_BUDGET:'Достигнут дневной лимит'
+};
+
+function addChatMessage(text, kind, source, reason) {
   const node = document.createElement('div');
   node.className = 'chat-bubble ' + kind;
   if (kind === 'assistant') {
     if (source) {
       const label = document.createElement('small');
       label.className = 'chat-source';
-      label.textContent = source === 'gemini' ? 'Gemini' : source === 'blocked' ? 'Gemini · ограничение' : 'Local Assistant';
+      label.textContent = source === 'gemini' ? 'Gemini AI'
+        : source === 'fallback' ? 'Fallback Mode' : source === 'blocked' ? 'Gemini AI · ограничение'
+        : source === 'limit' ? 'Лимит запросов' : source === 'error' ? 'Ошибка соединения' : 'Local Assistant';
+      if (source === 'fallback' && fallbackReasons[reason]) label.textContent += ' · ' + fallbackReasons[reason];
       node.append(label);
     }
     if (source === 'gemini') renderMarkdown(node, text);
@@ -103,9 +116,9 @@ async function askAssistant(text, allowExternal = $('#chat-consent').checked) {
   setChatBusy(true, 'Готовлю ответ…');
   try {
     const result = await api('/support/chat', {method:'POST', body:JSON.stringify({message:text,allowExternal})});
-    addChatMessage(result.reply, 'assistant', result.source);
+    addChatMessage(result.reply, 'assistant', result.source, result.reason);
   } catch {
-    addChatMessage('Не удалось получить ответ. Повторите позже.', 'assistant', 'local');
+    addChatMessage('Не удалось получить ответ. Повторите позже.', 'assistant', 'error');
   } finally { setChatBusy(false); }
 }
 

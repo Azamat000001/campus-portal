@@ -45,6 +45,21 @@ Users explicitly enable external requests in the chat. Use only anonymized educa
 
 The service limits incoming messages to 1,200 characters and six requests per account per minute, with at most three simultaneous provider requests per instance and one per conversation. Results are limited to 768 output tokens and 4,000 displayed characters. Conversation context is kept in session memory and expires after inactivity or is removed via Clear. Counters reset on restart. Use a provider quota as an independent ceiling for multi-instance deployments.
 
-Missing keys, provider errors, timeouts and empty responses keep the chat in local mode. Provider safety blocks are shown without retrying with another model. Only a limited Markdown subset is rendered, with HTML displayed as text. Automated tests use mocked responses and require no key.
+Each reply identifies Gemini AI, Local Assistant or Fallback Mode. Fallback replies show a fixed diagnostic reason. Provider safety blocks are shown without retrying with another model. Diagnostics contain reason codes only. Only a limited Markdown subset is rendered, with HTML displayed as text. Automated tests use mocked responses and require no key.
+
+For a local Windows demo, stop the running server and set the variables in the same PowerShell session used to start it. Enter the key at the secure prompt. Do not paste it into chat or save it in Git.
+
+```powershell
+./run-demo.ps1 -Stop
+$secret = Read-Host "Gemini API key" -AsSecureString
+$env:GEMINI_API_KEY = [System.Net.NetworkCredential]::new("", $secret).Password
+$env:GEMINI_ENABLED = "true"
+$env:GEMINI_MODEL = "gemini-3.5-flash-lite"
+./run-demo.ps1 -Background
+Remove-Item Env:GEMINI_API_KEY
+$secret.Dispose()
+```
+
+The Java process inherits these variables when started. The key remains in that process until it stops. Enable external requests in the chat for a general educational question. Check Google AI Studio project access and quota if the reply reports an error. No paid plan is required by the application.
 
 [Gemini model documentation](https://ai.google.dev/gemini-api/docs/models/gemini-3.5-flash-lite)

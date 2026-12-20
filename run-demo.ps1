@@ -48,6 +48,14 @@ try {
             if ($LASTEXITCODE) { throw 'Maven verify failed.' }
         } finally { $env:JAVA_HOME = $previous }
     }
+    # Both direct Java launches and Start-Process inherit the current process environment.
+    # Never put the API key on the command line or print it.
+    $geminiEnabled = $env:GEMINI_ENABLED -eq 'true'
+    $geminiKeyPresent = ![string]::IsNullOrWhiteSpace($env:GEMINI_API_KEY)
+    Write-Host "Gemini enabled: $geminiEnabled; API key present: $geminiKeyPresent"
+    if ($geminiEnabled -and !$geminiKeyPresent) {
+        Write-Warning 'Gemini is enabled without an API key. Campus AI will use local fallback.'
+    }
     # Keep the running demo independent of subsequent Maven package operations.
     Copy-Item -LiteralPath $artifact -Destination $jar -Force
     $options = @('-jar', $jar, '--spring.profiles.active=demo', '--server.address=127.0.0.1',
